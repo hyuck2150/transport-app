@@ -28,6 +28,7 @@ import androidx.webkit.WebViewAssetLoader
 import org.json.JSONArray
 import java.io.File
 import java.io.FileOutputStream
+import java.net.URLConnection
 
 class MainActivity : AppCompatActivity() {
 
@@ -76,7 +77,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 상단 상태바·하단 기본키 겹침 방지 및 아이콘 색상 선명화
+        // 상단 상태바·하단 기본키 겹침 방지
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.WHITE
         window.navigationBarColor = Color.WHITE
@@ -99,7 +100,6 @@ class MainActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = true
         }
 
-        // 기기별 상태바·카메라 홀·하단 기본키·키보드 높이만큼 자동 여백 적용
         ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, windowInsets ->
             val bars = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -111,8 +111,37 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(rootContainer)
 
+        // 한글 파일명·하위 폴더까지 안정적으로 여는 커스텀 Asset 로더
         val assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/assets/", WebViewAssetLoader.PathHandler { path ->
+                try {
+                    val cleanPath = path.trimStart('/')
+                    val stream = try {
+                        assets.open(cleanPath)
+                    } catch (_: Exception) {
+                        assets.open(Uri.decode(cleanPath))
+                    }
+                    val mime = when {
+                        cleanPath.endsWith(".html", true) || cleanPath.endsWith(".htm", true) -> "text/html"
+                        cleanPath.endsWith(".js", true) -> "application/javascript"
+                        cleanPath.endsWith(".css", true) -> "text/css"
+                        cleanPath.endsWith(".json", true) -> "application/json"
+                        cleanPath.endsWith(".png", true) -> "image/png"
+                        cleanPath.endsWith(".jpg", true) || cleanPath.endsWith(".jpeg", true) -> "image/jpeg"
+                        cleanPath.endsWith(".svg", true) -> "image/svg+xml"
+                        else -> URLConnection.guessContentTypeFromName(cleanPath) ?: "application/octet-stream"
+                    }
+                    val encoding = if (
+                        mime.startsWith("text/") ||
+                        mime.contains("javascript") ||
+                        mime.contains("json") ||
+                        mime.contains("xml")
+                    ) "UTF-8" else null
+                    WebResourceResponse(mime, encoding, stream)
+                } catch (_: Exception) {
+                    null
+                }
+            })
             .build()
 
         webView.settings.apply {
@@ -191,7 +220,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        // assets(하위 폴더 포함) 또는 res/raw에서 HTML 파일 자동 탐색 후 실행
+        loadBundledHtmlApp()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -208,6 +238,65 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun loadBundledHtmlApp() {
+        val foundAsset = findHtmlInAssets("")
+        if (foundAsset != null) {
+            val uriBuilder = Uri.Builder()
+                .scheme("https")
+                .authority("appassets.androidplatform.net")
+                .appendPath("assets")
+            foundAsset.split("/").forEach { segment ->
+                if (segment.isNotEmpty()) uriBuilder.appendPath(segment)
+            }
+            webView.loadUrl(uriBuilder.build().toString())
+            return
+        }
+
+        val rawId = listOf("index", "app", "main")
+            .map { resources.getIdentifier(it, "raw", packageName) }
+            .firstOrNull { it != 0 } ?: 0
+        if (rawId != 0) {
+            val html = resources.openRawResource(rawId).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            webView.loadDataWithBaseURL("https://appassets.androidplatform.net/", html, "text/html", "UTF-8", null)
+            return
+        }
+
+        val rootAssets = try { assets.list("")?.joinToString(", ") ?: "없음" } catch (_: Exception) { "없음" }
+        val errHtml = """
+            <html><body style="font-family:sans-serif;padding:24px;line-height:1.6;">
+            <h3 style="color:#DC2626;">앱 화면 파일(index.html)을 찾을 수 없습니다</h3>
+            <p>GitHub 저장소의 <b>app/src/main/assets/</b> 폴더에 <b>index.html</b> 파일을 넣어주세요.</p>
+            <p style="font-size:13px;color:#64748B;">현재 assets 내용: $rootAssets</p>
+            </body></html>
+        """.trimIndent()
+        webView.loadDataWithBaseURL(null, errHtml, "text/html", "UTF-8", null)
+    }
+
+    private fun findHtmlInAssets(dir: String): String? {
+        val entries = try { assets.list(dir) ?: emptyArray() } catch (_: Exception) { emptyArray() }
+        for (name in entries) {
+            if (name.equals("index.html", ignoreCase = true)) {
+                return if (dir.isEmpty()) name else "$dir/$name"
+            }
+        }
+        for (name in entries) {
+            if (name.endsWith(".html", ignoreCase = true) || name.endsWith(".htm", ignoreCase = true)) {
+                return if (dir.isEmpty()) name else "$dir/$name"
+            }
+        }
+        val skipDirs = setOf("webkit", "images", "sounds", "geoid_height_map", "dexopt")
+        for (name in entries) {
+            if (dir.isEmpty() && name in skipDirs) continue
+            val subPath = if (dir.isEmpty()) name else "$dir/$name"
+            val subEntries = try { assets.list(subPath) } catch (_: Exception) { null }
+            if (subEntries != null && subEntries.isNotEmpty()) {
+                val found = findHtmlInAssets(subPath)
+                if (found != null) return found
+            }
+        }
+        return null
     }
 
     private fun createCameraTempFile(): File {
