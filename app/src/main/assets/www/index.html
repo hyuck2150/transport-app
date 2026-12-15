@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#005BAC" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="내륙운송일지" />
+<title>동원로엑스 · Qcells 내륙운송 일지</title>
+<script src="xlsx.full.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';document.head.appendChild(s);"></script>
+<style>
+  :root {
+    --primary: #005BAC;
+    --primary-dark: #004080;
+    --primary-light: #EBF4FC;
+    --accent: #00A8B5;
+    --navy: #1E2563;
+    --bg: #F3F6FA;
+    --card: #FFFFFF;
+    --text: #1A2230;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --danger: #DC2626;
+    --danger-bg: #FEF2F2;
+    --success: #059669;
+    --success-bg: #ECFDF5;
+    --warn: #D97706;
+    --warn-bg: #FFFBEB;
+    --kakao: #FEE500;
+    --kakao-text: #191919;
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.45;
+    overscroll-behavior-y: none;
+  }
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .app-header {
+    position: sticky; top: 0; z-index: 50;
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+  }
+  .brand-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px 6px; gap: 8px;
+    background: linear-gradient(90deg, #FFFFFF 0%, #F8FBFF 65%, #F0FAF9 100%);
+  }
+  .brand-logos { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-logos img { height: 26px; width: auto; max-width: 118px; object-fit: contain; display: block; }
+  .brand-divider { width: 1px; height: 20px; background: #CBD5E1; flex-shrink: 0; }
+  .header-title-wrap {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 14px 8px; gap: 8px;
+  }
+  .app-title { font-size: 15px; font-weight: 800; color: var(--navy); letter-spacing: -0.3px; }
+  .admin-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    background: var(--primary-light); color: var(--primary); cursor: pointer; border: none;
+  }
+  .admin-badge.active { background: #FEF3C7; color: #92400E; }
+  .notice-bar {
+    background: linear-gradient(90deg, var(--primary), #0077B6, var(--accent));
+    color: #fff; font-size: 12px; font-weight: 500;
+    padding: 6px 14px; display: flex; align-items: center; gap: 6px;
+  }
+  .notice-bar.hidden { display: none; }
+  .container { max-width: 680px; margin: 0 auto; padding: 12px 12px 24px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn .16s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 14px;
+    margin-bottom: 12px; box-shadow: var(--shadow); border: 1px solid rgba(226,232,240,0.85);
+  }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+  .card-title { font-size: 15px; font-weight: 800; color: var(--navy); display: flex; align-items: center; gap: 6px; }
+  .card-sub { font-size: 12px; color: var(--muted); }
+  .date-nav {
+    display: flex; align-items: center; gap: 6px; background: #fff; padding: 8px 10px;
+    border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 12px; border: 1px solid var(--border);
+  }
+  .date-nav button {
+    border: 1px solid var(--border); background: #F8FAFC; color: var(--text);
+    border-radius: 10px; height: 38px; min-width: 38px; font-weight: 700; font-size: 14px; cursor: pointer; padding: 0 10px;
+  }
+  .date-nav button:active { background: #E2E8F0; }
+  .date-nav input[type="date"] {
+    flex: 1; height: 38px; border: 1px solid var(--border); border-radius: 10px;
+    padding: 0 10px; font-size: 15px; font-weight: 700; text-align: center; color: var(--navy); background: #fff; font-family: inherit;
+  }
+  .btn-today { background: var(--primary-light) !important; color: var(--primary) !important; border-color: #BFDBFE !important; font-size: 13px !important; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .kpi-box { background: #fff; border-radius: 12px; padding: 10px 8px; text-align: center; border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+  .kpi-val { font-size: 15px; font-weight: 800; color: var(--text); letter-spacing: -0.4px; }
+  .kpi-val.blue { color: var(--primary); }
+  .kpi-val.red { color: var(--danger); }
+  .kpi-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .form-row { margin-bottom: 10px; }
+  .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  label.field-label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+  input[type="text"], input[type="number"], input[type="password"], input[type="date"], select, textarea {
+    width: 100%; height: 42px; padding: 0 12px; border: 1.5px solid #CBD5E1; border-radius: 10px;
+    font-size: 15px; color: var(--text); background: #fff; font-family: inherit; transition: border-color .15s;
+  }
+  textarea { height: 70px; padding: 10px 12px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,91,172,0.12); }
+  .search-wrap { position: relative; }
+  .search-dropdown {
+    position: absolute; left: 0; right: 0; top: 44px; z-index: 40; background: #fff;
+    border: 1.5px solid var(--primary); border-radius: 12px; max-height: 230px; overflow-y: auto;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.14); display: none;
+  }
+  .search-dropdown.open { display: block; }
+  .search-item { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #F1F5F9; cursor: pointer; font-size: 14px; }
+  .search-item:last-child { border-bottom: none; }
+  .search-item:active, .search-item:hover { background: var(--primary-light); }
+  .search-item-dest { font-weight: 700; color: var(--text); }
+  .search-item-rate { font-size: 13px; font-weight: 700; color: var(--primary); }
+  .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1.5px solid #CBD5E1; background: #F8FAFC; color: #334155;
+    padding: 7px 11px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all .12s;
+  }
+  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 2px 6px rgba(0,91,172,0.28); }
+  .chip-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+  .chip-recent { background: #F0F9FF; border-color: #BAE6FD; color: #0369A1; font-weight: 600; }
+  .rate-preview {
+    background: linear-gradient(135deg, #EFF6FF, #ECFEFF); border: 1.5px solid #BFDBFE;
+    border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .rate-preview-main { font-size: 18px; font-weight: 900; color: var(--primary); }
+  .rate-preview-sub { font-size: 11.5px; color: #475569; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 44px; padding: 0 16px; border-radius: 11px; border: none;
+    font-size: 14.5px; font-weight: 800; cursor: pointer; font-family: inherit; transition: transform .08s, opacity .15s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-block { width: 100%; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-navy { background: var(--navy); color: #fff; }
+  .btn-kakao { background: var(--kakao); color: var(--kakao-text); border: 1px solid #EAB308; }
+  .btn-outline { background: #fff; color: var(--text); border: 1.5px solid #CBD5E1; }
+  .btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #FECACA; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-sm { height: 34px; padding: 0 11px; font-size: 12.5px; border-radius: 8px; font-weight: 700; }
+  .record-item { border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; margin-bottom: 8px; background: #FAFCFF; }
+  .record-item.expense-item { background: #FFFDFB; border-color: #FDE68A; }
+  .record-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800; }
+  .badge-blue { background: #DBEAFE; color: #1D4ED8; }
+  .badge-teal { background: #CCFBF1; color: #0F766E; }
+  .badge-orange { background: #FEF3C7; color: #B45309; }
+  .badge-gray { background: #F1F5F9; color: #475569; }
+  .record-route { font-size: 15px; font-weight: 800; color: var(--text); }
+  .record-amount { font-size: 15px; font-weight: 900; color: var(--primary); white-space: nowrap; }
+  .record-amount.exp { color: var(--danger); }
+  .record-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .record-actions { display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end; }
+  .photo-upload-box { border: 1.5px dashed #94A3B8; border-radius: 11px; padding: 10px; background: #F8FAFC; text-align: center; }
+  .photo-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .thumb-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .thumb-wrap { position: relative; width: 68px; height: 68px; border-radius: 9px; overflow: hidden; border: 1.5px solid var(--border); background: #fff; cursor: pointer; }
+  .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-del { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: none; background: rgba(0,0,0,0.68); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; line-height: 20px; padding: 0; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 6px; }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; white-space: nowrap; }
+  table.data-table th { background: #F1F5F9; color: #334155; font-weight: 800; padding: 8px 7px; border-bottom: 1.5px solid #CBD5E1; text-align: center; }
+  table.data-table td { padding: 8px 7px; border-bottom: 1px solid #E2E8F0; text-align: center; }
+  table.data-table td.num, table.data-table th.num { text-align: right; }
+  table.data-table td.left, table.data-table th.left { text-align: left; }
+  table.data-table tr.total-row td { background: #EFF6FF; font-weight: 900; color: var(--navy); border-top: 1.5px solid #93C5FD; }
+  .subtabs { display: flex; background: #E2E8F0; padding: 3px; border-radius: 10px; gap: 3px; margin-bottom: 10px; }
+  .subtab { flex: 1; border: none; background: transparent; padding: 8px 6px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #475569; cursor: pointer; }
+  .subtab.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .settle-hero {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--primary) 65%, #0088A8 100%);
+    color: #fff; border-radius: var(--radius); padding: 15px; margin-bottom: 12px;
+    box-shadow: 0 6px 18px rgba(0, 91, 172, 0.22);
+  }
+  .settle-hero-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .settle-hero-label { font-size: 12.5px; opacity: 0.88; }
+  .settle-hero-big { font-size: 24px; font-weight: 900; letter-spacing: -0.5px; }
+  .settle-hero-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.2); }
+  .settle-mini-label { font-size: 11px; opacity: 0.8; }
+  .settle-mini-val { font-size: 14.5px; font-weight: 800; }
+  .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .gallery-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; }
+  .gallery-card img { width: 100%; height: 92px; object-fit: cover; display: block; }
+  .gallery-cap { padding: 5px 6px; font-size: 10.5px; color: #334155; }
+  .gallery-cap b { display: block; color: var(--navy); }
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+    background: #FFFFFF; border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+  }
+  .nav-btn {
+    border: none; background: transparent; padding: 9px 4px 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    color: #64748B; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .nav-btn svg { width: 22px; height: 22px; }
+  .nav-btn.active { color: var(--primary); }
+  .nav-btn.active svg { stroke: var(--primary); }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 100;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box { background: #fff; border-radius: 16px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.28); }
+  .modal-img { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; background: #0F172A; }
+  .toast {
+    position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: rgba(15, 23, 42, 0.92); color: #fff; padding: 10px 16px;
+    border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 120;
+    opacity: 0; pointer-events: none; transition: all .22s; white-space: nowrap; max-width: 92vw;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+  .switch { position: relative; display: inline-block; width: 46px; height: 26px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: #CBD5E1; border-radius: 999px; transition: .2s; }
+  .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + .slider { background: var(--primary); }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+  .empty-state { text-align: center; padding: 22px 12px; color: var(--muted); font-size: 13.5px; }
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+  .info-box { background: #F0F9FF; border: 1px solid #BAE6FD; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #0C4A6E; margin-bottom: 10px; }
+  .warn-box { background: var(--warn-bg); border: 1px solid #FDE68A; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #92400E; margin-bottom: 10px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<script id="embedded-app-config" type="application/json">{"appTitle": "내륙운송 일지 · 정산", "companyName": "동원로엑스 · Qcells 내륙운송", "notice": "일별 운행 내역과 주유·수리 영수증을 기록하고 기간별 정산서를 엑셀로 공유하세요.", "logoLeft": "data:image/png;base64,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", "logoRight": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJkAAABuCAYAAAA0y7EbAAAUFElEQVR42u2caZgU1bnHf6eW3nvoYVZhomjiAopGI6A3YCRuGE1cES/RJBLjFr0aNIkxxu3mubkxMQZRRC6gGATXRI2AGzEoIAlwVcCVRVBhYPalZ3qpqnPuh6ru6R4GjWLul5z/8/RTdbb3bP96z3veOtXi/g+WKAl4CiQCVwmUUniApxQeAqkMP4wK8kHW9Zg6bBwdbpbpH64mbNi4SuEJ8JTAA6QSSFRRjidFkE4QTyC/kB9cQCmC+sBVAr99olgGDJrzee46YDgnpWo58vXluIaJUuAWZQZ1FvoQtEdJ/A5g+BVI4YelQCiBkgKk4TdCCvAEKOHfq6CsMsAtDftlREG+oqSsCsIKpAzyy2JZIRVKqqC+whVEIW8hLkj38xfqkEF64V6UyRGeQimFUP4VDz8s/fxK+mkovw2GxG/LAHX6efz29tXZl1dJiVDB5Jb2RYGBhsY/GZpkGppkGppkGhqaZBqaZBqaZBoammQammQaGppkGppkGppkGhqaZBqaZBqaZBoammQammQaGppkGppkGppkGhqaZBqaZBqaZBoammQammQaGppkGppkGppkGhqaZBqaZBqaZBoammQammQaGppkGppkGppkGhqaZBqaZBqaZBoammQammQaGppkGppkGppkGhqaZBqaZBqaZBoammQammQaGppkGppkGppkGhqaZBqaZBqaZBoammQammQaGppkGppkGppkGhqaZBqaZBqaZBoammQammQaGppkGppkGppkGhqaZBqaZBqaZBoammQammQaGrvDEggEBL9CiN3iRFkcGEE+gnv/BwpQCFRRSmmcCO4pi6eY32e9EqCUfzWKMvpkgcAUotgCUwiUKJVd2ou+sECgCh1ABJ3pu/rpwo+jkCb68paL3O0qgraXDSD9wv3ihCgpY/QNTln7VXm8Kg5ESXpBeMngCuWPY+FKIRxIUvhpKL9YSfW71VnII0rTS+4VAqFEWblCmpVXDhLwFEglcJVAKYULeErhIZDKwAM8FK4CCWSlh0IhlaJX+jJcpXAFeErgAVIZSGRRjisFngjqQuEpivJdQCpw8QfCrw/cQJanRLEMGHS6DnmlUECn6+KaCiXBLcpUSAK2FidD+I2XwYx6gAzivGC2pQBp+uWk6BcflFWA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", "tonCols": ["1톤", "3.5톤", "5톤", "5톤축", "11톤", "11톤축", "14톤"], "expenseCategories": ["주유비", "톨비", "수리비", "기타경비"], "defaultVatEnabled": true, "adminPwHash": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4", "configVersion": "2026.12.15-apk-v1", "routes": [{"origin": "대소", "dest": "서울", "type": "편도", "rates": {"1톤": 108000, "3.5톤": 135000, "5톤": 178000, "5톤축": 200000, "11톤": 232000, "11톤축": 255000, "14톤": 280000}}, {"origin": "대소", "dest": "부산", "type": "편도", "rates": {"1톤": 184000, "3.5톤": 265000, "5톤": 308000, "5톤축": 341000, "11톤": 394000, "11톤축": 450000, "14톤": 510000}}, {"origin": "대소", "dest": "대전", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 129000, "5톤": 166000, "5톤축": 193000, "11톤": 217000, "11톤축": 243000, "14톤": 263000}}, {"origin": "대소", "dest": "인천", "type": "편도", "rates": {"1톤": 108000, "3.5톤": 135000, "5톤": 178000, "5톤축": 200000, "11톤": 232000, "11톤축": 260000, "14톤": 290000}}, {"origin": "대소", "dest": "광주", "type": "편도", "rates": {"1톤": 162000, "3.5톤": 226000, "5톤": 260000, "5톤축": 286000, "11톤": 334000, "11톤축": 375000, "14톤": 425000}}, {"origin": "대소", "dest": "울산", "type": "편도", "rates": {"1톤": 178000, "3.5톤": 260000, "5톤": 302000, "5톤축": 334000, "11톤": 389000, "11톤축": 420000, "14톤": 475000}}, {"origin": "대소", "dest": "대구", "type": "편도", "rates": {"1톤": 150000, "3.5톤": 205000, "5톤": 232000, "5톤축": 274000, "11톤": 313000, "11톤축": 350000, "14톤": 400000}}, {"origin": "대소", "dest": "경기연천군", "type": "편도", "rates": {"1톤": 157000, "3.5톤": 193000, "5톤": 226000, "5톤축": 260000, "11톤": 308000, "11톤축": 348000, "14톤": 381000}}, {"origin": "대소", "dest": "경기포천", "type": "편도", "rates": {"1톤": 135000, "3.5톤": 172000, "5톤": 210000, "5톤축": 232000, "11톤": 265000, "11톤축": 303000, "14톤": 330000}}, {"origin": "대소", "dest": "경기동두천", "type": "편도", "rates": {"1톤": 135000, "3.5톤": 172000, "5톤": 210000, "5톤축": 232000, "11톤": 265000, "11톤축": 303000, "14톤": 330000}}, {"origin": "대소", "dest": "경기파주", "type": "편도", "rates": {"1톤": 135000, "3.5톤": 172000, "5톤": 210000, "5톤축": 232000, "11톤": 265000, "11톤축": 303000, "14톤": 330000}}, {"origin": "대소", "dest": "경기고양", "type": "편도", "rates": {"1톤": 124000, "3.5톤": 166000, "5톤": 200000, "5톤축": 226000, "11톤": 265000, "11톤축": 289000, "14톤": 315000}}, {"origin": "대소", "dest": "경기일산", "type": "편도", "rates": {"1톤": 124000, "3.5톤": 166000, "5톤": 200000, "5톤축": 226000, "11톤": 265000, "11톤축": 289000, "14톤": 315000}}, {"origin": "대소", "dest": "경기의정부", "type": "편도", "rates": {"1톤": 124000, "3.5톤": 166000, "5톤": 200000, "5톤축": 226000, "11톤": 265000, "11톤축": 289000, "14톤": 315000}}, {"origin": "대소", "dest": "경기양주", "type": "편도", "rates": {"1톤": 124000, "3.5톤": 166000, "5톤": 200000, "5톤축": 226000, "11톤": 265000, "11톤축": 289000, "14톤": 315000}}, {"origin": "대소", "dest": "경기김포", "type": "편도", "rates": {"1톤": 124000, "3.5톤": 166000, "5톤": 205000, "5톤축": 226000, "11톤": 265000, "11톤축": 294000, "14톤": 321000}}, {"origin": "대소", "dest": "경기인천강화", "type": "편도", "rates": {"1톤": 161000, "3.5톤": 218000, "5톤": 267000, "5톤축": 295000, "11톤": 344000, "11톤축": 372000, "14톤": 410000}}, {"origin": "대소", "dest": "경기인천영종", "type": "편도", "rates": {"1톤": 138000, "3.5톤": 174000, "5톤": 230000, "5톤축": 256000, "11톤": 298000, "11톤축": 372000, "14톤": 410000}}, {"origin": "대소", "dest": "경기군포", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 162000, "5톤축": 193000, "11톤": 221000, "11톤축": 245000, "14톤": 265000}}, {"origin": "대소", "dest": "경기부천", "type": "편도", "rates": {"1톤": 102000, "3.5톤": 145000, "5톤": 184000, "5톤축": 210000, "11톤": 243000, "11톤축": 265000, "14톤": 285000}}, {"origin": "대소", "dest": "경기광명", "type": "편도", "rates": {"1톤": 102000, "3.5톤": 145000, "5톤": 184000, "5톤축": 210000, "11톤": 243000, "11톤축": 265000, "14톤": 285000}}, {"origin": "대소", "dest": "경기시흥", "type": "편도", "rates": {"1톤": 102000, "3.5톤": 145000, "5톤": 184000, "5톤축": 210000, "11톤": 243000, "11톤축": 265000, "14톤": 285000}}, {"origin": "대소", "dest": "경기안산", "type": "편도", "rates": {"1톤": 102000, "3.5톤": 145000, "5톤": 184000, "5톤축": 210000, "11톤": 243000, "11톤축": 265000, "14톤": 285000}}, {"origin": "대소", "dest": "경기안양", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 162000, "5톤축": 193000, "11톤": 221000, "11톤축": 245000, "14톤": 265000}}, {"origin": "대소", "dest": "경기과천", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 162000, "5톤축": 193000, "11톤": 221000, "11톤축": 245000, "14톤": 265000}}, {"origin": "대소", "dest": "경기의왕", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 162000, "5톤축": 193000, "11톤": 221000, "11톤축": 245000, "14톤": 265000}}, {"origin": "대소", "dest": "경기수원", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 162000, "5톤축": 193000, "11톤": 221000, "11톤축": 245000, "14톤": 265000}}, {"origin": "대소", "dest": "경기화성", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 162000, "5톤축": 193000, "11톤": 221000, "11톤축": 245000, "14톤": 265000}}, {"origin": "대소", "dest": "경기오산", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 162000, "5톤축": 193000, "11톤": 221000, "11톤축": 245000, "14톤": 265000}}, {"origin": "대소", "dest": "경기안성", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 145000, "5톤축": 178000, "11톤": 200000, "11톤축": 234000, "14톤": 251000}}, {"origin": "대소", "dest": "경기평택", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 145000, "5톤축": 178000, "11톤": 200000, "11톤축": 234000, "14톤": 251000}}, {"origin": "대소", "dest": "경기여주", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 150000, "5톤축": 178000, "11톤": 205000, "11톤축": 240000, "14톤": 257000}}, {"origin": "대소", "dest": "경기이천", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 150000, "5톤축": 178000, "11톤": 205000, "11톤축": 240000, "14톤": 257000}}, {"origin": "대소", "dest": "경기양평", "type": "편도", "rates": {"1톤": 124000, "3.5톤": 166000, "5톤": 200000, "5톤축": 232000, "11톤": 265000, "11톤축": 289000, "14톤": 315000}}, {"origin": "대소", "dest": "경기가평", "type": "편도", "rates": {"1톤": 124000, "3.5톤": 166000, "5톤": 200000, "5톤축": 232000, "11톤": 265000, "11톤축": 289000, "14톤": 315000}}, {"origin": "대소", "dest": "경기용인", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 162000, "5톤축": 193000, "11톤": 221000, "11톤축": 243000, "14톤": 258000}}, {"origin": "대소", "dest": "경기광주", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 162000, "5톤축": 193000, "11톤": 221000, "11톤축": 243000, "14톤": 258000}}, {"origin": "대소", "dest": "경기성남", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 162000, "5톤축": 193000, "11톤": 221000, "11톤축": 243000, "14톤": 258000}}, {"origin": "대소", "dest": "경기남양주", "type": "편도", "rates": {"1톤": 114000, "3.5톤": 157000, "5톤": 193000, "5톤축": 221000, "11톤": 248000, "11톤축": 270000, "14톤": 297000}}, {"origin": "대소", "dest": "경기구리", "type": "편도", "rates": {"1톤": 114000, "3.5톤": 157000, "5톤": 193000, "5톤축": 221000, "11톤": 248000, "11톤축": 270000, "14톤": 297000}}, {"origin": "대소", "dest": "경기하남", "type": "편도", "rates": {"1톤": 114000, "3.5톤": 157000, "5톤": 193000, "5톤축": 221000, "11톤": 248000, "11톤축": 270000, "14톤": 297000}}, {"origin": "대소", "dest": "강원삼척", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 238000, "5톤": 308000, "5톤축": 346000, "11톤": 389000, "11톤축": 415000, "14톤": 473000}}, {"origin": "대소", "dest": "강원태백", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 238000, "5톤": 308000, "5톤축": 346000, "11톤": 389000, "11톤축": 415000, "14톤": 473000}}, {"origin": "대소", "dest": "강원동해", "type": "편도", "rates": {"1톤": 178000, "3.5톤": 248000, "5톤": 302000, "5톤축": 334000, "11톤": 377000, "11톤축": 426000, "14톤": 483000}}, {"origin": "대소", "dest": "강원강릉", "type": "편도", "rates": {"1톤": 178000, "3.5톤": 248000, "5톤": 302000, "5톤축": 334000, "11톤": 377000, "11톤축": 426000, "14톤": 483000}}, {"origin": "대소", "dest": "강원정선", "type": "편도", "rates": {"1톤": 178000, "3.5톤": 248000, "5톤": 302000, "5톤축": 334000, "11톤": 377000, "11톤축": 426000, "14톤": 483000}}, {"origin": "대소", "dest": "강원영월", "type": "편도", "rates": {"1톤": 178000, "3.5톤": 248000, "5톤": 302000, "5톤축": 334000, "11톤": 377000, "11톤축": 426000, "14톤": 483000}}, {"origin": "대소", "dest": "강원평창", "type": "편도", "rates": {"1톤": 145000, "3.5톤": 205000, "5톤": 238000, "5톤축": 281000, "11톤": 313000, "11톤축": 339000, "14톤": 368000}}, {"origin": "대소", "dest": "강원홍천", "type": "편도", "rates": {"1톤": 145000, "3.5톤": 193000, "5톤": 226000, "5톤축": 253000, "11톤": 292000, "11톤축": 350000, "14톤": 382000}}, {"origin": "대소", "dest": "강원횡성", "type": "편도", "rates": {"1톤": 135000, "3.5톤": 172000, "5톤": 205000, "5톤축": 226000, "11톤": 260000, "11톤축": 307000, "14톤": 343000}}, {"origin": "대소", "dest": "강원원주", "type": "편도", "rates": {"1톤": 135000, "3.5톤": 172000, "5톤": 205000, "5톤축": 226000, "11톤": 260000, "11톤축": 307000, "14톤": 343000}}, {"origin": "대소", "dest": "강원속초", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 248000, "5톤": 302000, "5톤축": 334000, "11톤": 377000, "11톤축": 425000, "14톤": 485000}}, {"origin": "대소", "dest": "강원양양", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 248000, "5톤": 302000, "5톤축": 334000, "11톤": 377000, "11톤축": 425000, "14톤": 485000}}, {"origin": "대소", "dest": "강원인제", "type": "편도", "rates": {"1톤": 178000, "3.5톤": 248000, "5톤": 324000, "5톤축": 346000, "11톤": 389000, "11톤축": 436000, "14톤": 499000}}, {"origin": "대소", "dest": "강원고성", "type": "편도", "rates": {"1톤": 178000, "3.5톤": 248000, "5톤": 324000, "5톤축": 346000, "11톤": 389000, "11톤축": 436000, "14톤": 499000}}, {"origin": "대소", "dest": "강원양구", "type": "편도", "rates": {"1톤": 184000, "3.5톤": 248000, "5톤": 324000, "5톤축": 350000, "11톤": 394000, "11톤축": 438000, "14톤": 492000}}, {"origin": "대소", "dest": "강원화천", "type": "편도", "rates": {"1톤": 184000, "3.5톤": 248000, "5톤": 324000, "5톤축": 350000, "11톤": 394000, "11톤축": 438000, "14톤": 492000}}, {"origin": "대소", "dest": "강원춘천", "type": "편도", "rates": {"1톤": 150000, "3.5톤": 193000, "5톤": 232000, "5톤축": 260000, "11톤": 292000, "11톤축": 335000, "14톤": 362000}}, {"origin": "대소", "dest": "강원철원", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 238000, "5톤": 308000, "5톤축": 346000, "11톤": 389000, "11톤축": 422000, "14톤": 478000}}, {"origin": "대소", "dest": "전북군산", "type": "편도", "rates": {"1톤": 141000, "3.5톤": 189000, "5톤": 217000, "5톤축": 243000, "11톤": 274000, "11톤축": 320000, "14톤": 351000}}, {"origin": "대소", "dest": "전북부안", "type": "편도", "rates": {"1톤": 150000, "3.5톤": 200000, "5톤": 226000, "5톤축": 260000, "11톤": 286000, "11톤축": 330000, "14톤": 370000}}, {"origin": "대소", "dest": "전북고창", "type": "편도", "rates": {"1톤": 162000, "3.5톤": 210000, "5톤": 238000, "5톤축": 269000, "11톤": 302000, "11톤축": 370000, "14톤": 420000}}, {"origin": "대소", "dest": "전북익산", "type": "편도", "rates": {"1톤": 145000, "3.5톤": 193000, "5톤": 221000, "5톤축": 253000, "11톤": 286000, "11톤축": 324000, "14톤": 351000}}, {"origin": "대소", "dest": "전북김제", "type": "편도", "rates": {"1톤": 150000, "3.5톤": 193000, "5톤": 221000, "5톤축": 248000, "11톤": 281000, "11톤축": 325000, "14톤": 365000}}, {"origin": "대소", "dest": "전북정읍", "type": "편도", "rates": {"1톤": 150000, "3.5톤": 193000, "5톤": 221000, "5톤축": 248000, "11톤": 281000, "11톤축": 325000, "14톤": 365000}}, {"origin": "대소", "dest": "전북전주", "type": "편도", "rates": {"1톤": 145000, "3.5톤": 193000, "5톤": 221000, "5톤축": 253000, "11톤": 286000, "11톤축": 321000, "14톤": 354000}}, {"origin": "대소", "dest": "전북완주", "type": "편도", "rates": {"1톤": 145000, "3.5톤": 193000, "5톤": 221000, "5톤축": 253000, "11톤": 286000, "11톤축": 321000, "14톤": 354000}}, {"origin": "대소", "dest": "전북임실", "type": "편도", "rates": {"1톤": 162000, "3.5톤": 210000, "5톤": 238000, "5톤축": 269000, "11톤": 302000, "11톤축": 365000, "14톤": 415000}}, {"origin": "대소", "dest": "전북순창", "type": "편도", "rates": {"1톤": 162000, "3.5톤": 210000, "5톤": 238000, "5톤축": 269000, "11톤": 302000, "11톤축": 365000, "14톤": 415000}}, {"origin": "대소", "dest": "전북진안", "type": "편도", "rates": {"1톤": 141000, "3.5톤": 189000, "5톤": 217000, "5톤축": 248000, "11톤": 281000, "11톤축": 315000, "14톤": 355000}}, {"origin": "대소", "dest": "전북무주", "type": "편도", "rates": {"1톤": 141000, "3.5톤": 189000, "5톤": 217000, "5톤축": 248000, "11톤": 281000, "11톤축": 315000, "14톤": 355000}}, {"origin": "대소", "dest": "전북장수", "type": "편도", "rates": {"1톤": 157000, "3.5톤": 205000, "5톤": 232000, "5톤축": 260000, "11톤": 292000, "11톤축": 360000, "14톤": 405000}}, {"origin": "대소", "dest": "전북남원", "type": "편도", "rates": {"1톤": 157000, "3.5톤": 205000, "5톤": 232000, "5톤축": 260000, "11톤": 292000, "11톤축": 360000, "14톤": 405000}}, {"origin": "대소", "dest": "전남광양", "type": "편도", "rates": {"1톤": 178000, "3.5톤": 274000, "5톤": 313000, "5톤축": 346000, "11톤": 389000, "11톤축": 428000, "14톤": 485000}}, {"origin": "대소", "dest": "전남여수", "type": "편도", "rates": {"1톤": 200000, "3.5톤": 292000, "5톤": 334000, "5톤축": 368000, "11톤": 410000, "11톤축": 447000, "14톤": 504000}}, {"origin": "대소", "dest": "전남구례", "type": "편도", "rates": {"1톤": 200000, "3.5톤": 292000, "5톤": 334000, "5톤축": 368000, "11톤": 410000, "11톤축": 447000, "14톤": 504000}}, {"origin": "대소", "dest": "전남순천", "type": "편도", "rates": {"1톤": 189000, "3.5톤": 281000, "5톤": 319000, "5톤축": 350000, "11톤": 389000, "11톤축": 433000, "14톤": 490000}}, {"origin": "대소", "dest": "전남곡성", "type": "편도", "rates": {"1톤": 189000, "3.5톤": 281000, "5톤": 319000, "5톤축": 350000, "11톤": 389000, "11톤축": 433000, "14톤": 490000}}, {"origin": "대소", "dest": "전남보성", "type": "편도", "rates": {"1톤": 205000, "3.5톤": 302000, "5톤": 334000, "5톤축": 368000, "11톤": 422000, "11톤축": 470000, "14톤": 535000}}, {"origin": "대소", "dest": "전남고흥", "type": "편도", "rates": {"1톤": 205000, "3.5톤": 302000, "5톤": 334000, "5톤축": 368000, "11톤": 422000, "11톤축": 470000, "14톤": 535000}}, {"origin": "대소", "dest": "전남화순", "type": "편도", "rates": {"1톤": 205000, "3.5톤": 302000, "5톤": 341000, "5톤축": 368000, "11톤": 422000, "11톤축": 467000, "14톤": 530000}}, {"origin": "대소", "dest": "전남장흥", "type": "편도", "rates": {"1톤": 205000, "3.5톤": 302000, "5톤": 341000, "5톤축": 368000, "11톤": 422000, "11톤축": 467000, "14톤": 530000}}, {"origin": "대소", "dest": "전남담양", "type": "편도", "rates": {"1톤": 205000, "3.5톤": 302000, "5톤": 341000, "5톤축": 368000, "11톤": 422000, "11톤축": 475000, "14톤": 540000}}, {"origin": "대소", "dest": "전남나주", "type": "편도", "rates": {"1톤": 205000, "3.5톤": 302000, "5톤": 341000, "5톤축": 368000, "11톤": 422000, "11톤축": 475000, "14톤": 540000}}, {"origin": "대소", "dest": "전남영암", "type": "편도", "rates": {"1톤": 205000, "3.5톤": 302000, "5톤": 341000, "5톤축": 368000, "11톤": 422000, "11톤축": 475000, "14톤": 540000}}, {"origin": "대소", "dest": "전남강진", "type": "편도", "rates": {"1톤": 205000, "3.5톤": 302000, "5톤": 341000, "5톤축": 368000, "11톤": 422000, "11톤축": 475000, "14톤": 540000}}, {"origin": "대소", "dest": "전남장성", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 260000, "5톤": 286000, "5톤축": 324000, "11톤": 368000, "11톤축": 420000, "14톤": 480000}}, {"origin": "대소", "dest": "전남함평", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 260000, "5톤": 286000, "5톤축": 324000, "11톤": 368000, "11톤축": 420000, "14톤": 480000}}, {"origin": "대소", "dest": "전남영광", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 253000, "5톤": 281000, "5톤축": 319000, "11톤": 362000, "11톤축": 400000, "14톤": 450000}}, {"origin": "대소", "dest": "전남해남", "type": "편도", "rates": {"1톤": 205000, "3.5톤": 308000, "5톤": 346000, "5톤축": 384000, "11톤": 426000, "11톤축": 490000, "14톤": 560000}}, {"origin": "대소", "dest": "전남진도", "type": "편도", "rates": {"1톤": 206000, "3.5톤": 309000, "5톤": 348000, "5톤축": 385000, "11톤": 428000, "11톤축": 515000, "14톤": 590000}}, {"origin": "대소", "dest": "전남완도", "type": "편도", "rates": {"1톤": 206000, "3.5톤": 309000, "5톤": 348000, "5톤축": 385000, "11톤": 428000, "11톤축": 515000, "14톤": 590000}}, {"origin": "대소", "dest": "전남목포", "type": "편도", "rates": {"1톤": 189000, "3.5톤": 274000, "5톤": 319000, "5톤축": 362000, "11톤": 405000, "11톤축": 465000, "14톤": 525000}}, {"origin": "대소", "dest": "전남무안", "type": "편도", "rates": {"1톤": 189000, "3.5톤": 274000, "5톤": 319000, "5톤축": 362000, "11톤": 405000, "11톤축": 465000, "14톤": 525000}}, {"origin": "대소", "dest": "전남신안", "type": "편도", "rates": {"1톤": 240000, "3.5톤": 352000, "5톤": 408000, "5톤축": 463000, "11톤": 517000, "11톤축": 552000, "14톤": 630000}}, {"origin": "대소", "dest": "충북단양", "type": "편도", "rates": {"1톤": 114000, "3.5톤": 162000, "5톤": 189000, "5톤축": 221000, "11톤": 243000, "11톤축": 281000, "14톤": 308000}}, {"origin": "대소", "dest": "충북제천", "type": "편도", "rates": {"1톤": 114000, "3.5톤": 162000, "5톤": 189000, "5톤축": 221000, "11톤": 243000, "11톤축": 281000, "14톤": 308000}}, {"origin": "대소", "dest": "충북충주", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 157000, "5톤축": 184000, "11톤": 205000, "11톤축": 234000, "14톤": 251000}}, {"origin": "대소", "dest": "충북음성", "type": "편도", "rates": {"1톤": 64000, "3.5톤": 102000, "5톤": 129000, "5톤축": 157000, "11톤": 172000, "11톤축": 223000, "14톤": 235000}}, {"origin": "대소", "dest": "충북진천", "type": "편도", "rates": {"1톤": 64000, "3.5톤": 102000, "5톤": 129000, "5톤축": 157000, "11톤": 172000, "11톤축": 223000, "14톤": 235000}}, {"origin": "대소", "dest": "충북증평", "type": "편도", "rates": {"1톤": 64000, "3.5톤": 102000, "5톤": 129000, "5톤축": 157000, "11톤": 172000, "11톤축": 223000, "14톤": 235000}}, {"origin": "대소", "dest": "충북괴산", "type": "편도", "rates": {"1톤": 81000, "3.5톤": 118000, "5톤": 150000, "5톤축": 178000, "11톤": 193000, "11톤축": 244000, "14톤": 263000}}, {"origin": "대소", "dest": "충북청주", "type": "편도", "rates": {"1톤": 86000, "3.5톤": 124000, "5톤": 157000, "5톤축": 184000, "11톤": 205000, "11톤축": 258000, "14톤": 278000}}, {"origin": "대소", "dest": "충북보은", "type": "편도", "rates": {"1톤": 97000, "3.5톤": 135000, "5톤": 178000, "5톤축": 205000, "11톤": 217000, "11톤축": 264000, "14톤": 286000}}, {"origin": "대소", "dest": "충북영동", "type": "편도", "rates": {"1톤": 118000, "3.5톤": 145000, "5톤": 184000, "5톤축": 217000, "11톤": 238000, "11톤축": 292000, "14톤": 319000}}, {"origin": "대소", "dest": "충북옥천", "type": "편도", "rates": {"1톤": 118000, "3.5톤": 145000, "5톤": 184000, "5톤축": 217000, "11톤": 238000, "11톤축": 292000, "14톤": 319000}}, {"origin": "대소", "dest": "충남금산", "type": "편도", "rates": {"1톤": 118000, "3.5톤": 145000, "5톤": 193000, "5톤축": 221000, "11톤": 243000, "11톤축": 292000, "14톤": 319000}}, {"origin": "대소", "dest": "충남예산", "type": "편도", "rates": {"1톤": 118000, "3.5톤": 157000, "5톤": 193000, "5톤축": 221000, "11톤": 243000, "11톤축": 265000, "14톤": 290000}}, {"origin": "대소", "dest": "충남공주", "type": "편도", "rates": {"1톤": 118000, "3.5톤": 157000, "5톤": 193000, "5톤축": 221000, "11톤": 243000, "11톤축": 265000, "14톤": 290000}}, {"origin": "대소", "dest": "충남청양", "type": "편도", "rates": {"1톤": 118000, "3.5톤": 157000, "5톤": 193000, "5톤축": 221000, "11톤": 243000, "11톤축": 265000, "14톤": 290000}}, {"origin": "대소", "dest": "충남논산", "type": "편도", "rates": {"1톤": 118000, "3.5톤": 157000, "5톤": 193000, "5톤축": 221000, "11톤": 243000, "11톤축": 265000, "14톤": 290000}}, {"origin": "대소", "dest": "충남계룡", "type": "편도", "rates": {"1톤": 118000, "3.5톤": 157000, "5톤": 193000, "5톤축": 221000, "11톤": 243000, "11톤축": 265000, "14톤": 290000}}, {"origin": "대소", "dest": "충남천안", "type": "편도", "rates": {"1톤": 97000, "3.5톤": 135000, "5톤": 178000, "5톤축": 205000, "11톤": 221000, "11톤축": 256000, "14톤": 267000}}, {"origin": "대소", "dest": "충남아산", "type": "편도", "rates": {"1톤": 97000, "3.5톤": 135000, "5톤": 178000, "5톤축": 205000, "11톤": 221000, "11톤축": 256000, "14톤": 267000}}, {"origin": "대소", "dest": "충남세종", "type": "편도", "rates": {"1톤": 97000, "3.5톤": 135000, "5톤": 178000, "5톤축": 205000, "11톤": 221000, "11톤축": 256000, "14톤": 267000}}, {"origin": "대소", "dest": "충남부여", "type": "편도", "rates": {"1톤": 135000, "3.5톤": 172000, "5톤": 210000, "5톤축": 238000, "11톤": 253000, "11톤축": 305000, "14톤": 330000}}, {"origin": "대소", "dest": "충남서천", "type": "편도", "rates": {"1톤": 135000, "3.5톤": 172000, "5톤": 210000, "5톤축": 238000, "11톤": 253000, "11톤축": 305000, "14톤": 330000}}, {"origin": "대소", "dest": "충남홍성", "type": "편도", "rates": {"1톤": 135000, "3.5톤": 172000, "5톤": 210000, "5톤축": 238000, "11톤": 253000, "11톤축": 308000, "14톤": 335000}}, {"origin": "대소", "dest": "충남보령", "type": "편도", "rates": {"1톤": 135000, "3.5톤": 172000, "5톤": 210000, "5톤축": 238000, "11톤": 253000, "11톤축": 308000, "14톤": 335000}}, {"origin": "대소", "dest": "충남당진", "type": "편도", "rates": {"1톤": 124000, "3.5톤": 162000, "5톤": 200000, "5톤축": 226000, "11톤": 243000, "11톤축": 284000, "14톤": 315000}}, {"origin": "대소", "dest": "충남서산", "type": "편도", "rates": {"1톤": 124000, "3.5톤": 162000, "5톤": 200000, "5톤축": 226000, "11톤": 243000, "11톤축": 284000, "14톤": 315000}}, {"origin": "대소", "dest": "충남태안", "type": "편도", "rates": {"1톤": 129000, "3.5톤": 172000, "5톤": 205000, "5톤축": 232000, "11톤": 253000, "11톤축": 285000, "14톤": 315000}}, {"origin": "대소", "dest": "경북경산", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 226000, "5톤": 260000, "5톤축": 292000, "11톤": 329000, "11톤축": 382000, "14톤": 433000}}, {"origin": "대소", "dest": "경북청도", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 226000, "5톤": 260000, "5톤축": 292000, "11톤": 329000, "11톤축": 382000, "14톤": 433000}}, {"origin": "대소", "dest": "경북고령", "type": "편도", "rates": {"1톤": 152000, "3.5톤": 207000, "5톤": 233000, "5톤축": 276000, "11톤": 315000, "11톤축": 382000, "14톤": 433000}}, {"origin": "대소", "dest": "경북성주", "type": "편도", "rates": {"1톤": 142000, "3.5톤": 195000, "5톤": 228000, "5톤축": 249000, "11톤": 283000, "11톤축": 382000, "14톤": 433000}}, {"origin": "대소", "dest": "경북경주", "type": "편도", "rates": {"1톤": 178000, "3.5톤": 248000, "5톤": 296000, "5톤축": 329000, "11톤": 368000, "11톤축": 395000, "14톤": 445000}}, {"origin": "대소", "dest": "경북영천", "type": "편도", "rates": {"1톤": 178000, "3.5톤": 248000, "5톤": 296000, "5톤축": 329000, "11톤": 368000, "11톤축": 395000, "14톤": 445000}}, {"origin": "대소", "dest": "경북포항", "type": "편도", "rates": {"1톤": 178000, "3.5톤": 248000, "5톤": 296000, "5톤축": 329000, "11톤": 368000, "11톤축": 395000, "14톤": 445000}}, {"origin": "대소", "dest": "경북의성", "type": "편도", "rates": {"1톤": 166000, "3.5톤": 232000, "5톤": 269000, "5톤축": 308000, "11톤": 334000, "11톤축": 366000, "14톤": 401000}}, {"origin": "대소", "dest": "경북군위", "type": "편도", "rates": {"1톤": 166000, "3.5톤": 232000, "5톤": 269000, "5톤축": 308000, "11톤": 334000, "11톤축": 366000, "14톤": 401000}}, {"origin": "대소", "dest": "경북영덕", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 248000, "5톤": 296000, "5톤축": 329000, "11톤": 368000, "11톤축": 395000, "14톤": 443000}}, {"origin": "대소", "dest": "경북청송", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 248000, "5톤": 296000, "5톤축": 329000, "11톤": 368000, "11톤축": 395000, "14톤": 443000}}, {"origin": "대소", "dest": "경북영양", "type": "편도", "rates": {"1톤": 189000, "3.5톤": 265000, "5톤": 313000, "5톤축": 341000, "11톤": 377000, "11톤축": 412000, "14톤": 470000}}, {"origin": "대소", "dest": "경북울진", "type": "편도", "rates": {"1톤": 189000, "3.5톤": 265000, "5톤": 313000, "5톤축": 341000, "11톤": 377000, "11톤축": 412000, "14톤": 470000}}, {"origin": "대소", "dest": "경북구미", "type": "편도", "rates": {"1톤": 141000, "3.5톤": 193000, "5톤": 226000, "5톤축": 248000, "11톤": 281000, "11톤축": 358000, "14톤": 396000}}, {"origin": "대소", "dest": "경북김천", "type": "편도", "rates": {"1톤": 141000, "3.5톤": 193000, "5톤": 226000, "5톤축": 248000, "11톤": 281000, "11톤축": 358000, "14톤": 396000}}, {"origin": "대소", "dest": "경북칠곡", "type": "편도", "rates": {"1톤": 141000, "3.5톤": 193000, "5톤": 226000, "5톤축": 248000, "11톤": 281000, "11톤축": 358000, "14톤": 396000}}, {"origin": "대소", "dest": "경북안동", "type": "편도", "rates": {"1톤": 150000, "3.5톤": 226000, "5톤": 253000, "5톤축": 281000, "11톤": 319000, "11톤축": 352000, "14톤": 381000}}, {"origin": "대소", "dest": "경북상주", "type": "편도", "rates": {"1톤": 162000, "3.5톤": 221000, "5톤": 253000, "5톤축": 281000, "11톤": 319000, "11톤축": 354000, "14톤": 391000}}, {"origin": "대소", "dest": "경북문경", "type": "편도", "rates": {"1톤": 162000, "3.5톤": 221000, "5톤": 253000, "5톤축": 281000, "11톤": 319000, "11톤축": 354000, "14톤": 391000}}, {"origin": "대소", "dest": "경북영주", "type": "편도", "rates": {"1톤": 162000, "3.5톤": 221000, "5톤": 253000, "5톤축": 281000, "11톤": 319000, "11톤축": 354000, "14톤": 391000}}, {"origin": "대소", "dest": "경북예천", "type": "편도", "rates": {"1톤": 162000, "3.5톤": 221000, "5톤": 253000, "5톤축": 281000, "11톤": 319000, "11톤축": 354000, "14톤": 391000}}, {"origin": "대소", "dest": "경북봉화", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 232000, "5톤": 269000, "5톤축": 302000, "11톤": 329000, "11톤축": 378000, "14톤": 410000}}, {"origin": "대소", "dest": "경남창원", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 260000, "5톤": 302000, "5톤축": 334000, "11톤": 389000, "11톤축": 420000, "14톤": 480000}}, {"origin": "대소", "dest": "경남김해", "type": "편도", "rates": {"1톤": 184000, "3.5톤": 269000, "5톤": 308000, "5톤축": 346000, "11톤": 394000, "11톤축": 445000, "14톤": 505000}}, {"origin": "대소", "dest": "경남양산", "type": "편도", "rates": {"1톤": 184000, "3.5톤": 269000, "5톤": 308000, "5톤축": 346000, "11톤": 394000, "11톤축": 445000, "14톤": 505000}}, {"origin": "대소", "dest": "경남밀양", "type": "편도", "rates": {"1톤": 162000, "3.5톤": 253000, "5톤": 292000, "5톤축": 324000, "11톤": 372000, "11톤축": 405000, "14톤": 457000}}, {"origin": "대소", "dest": "경남경남고성", "type": "편도", "rates": {"1톤": 189000, "3.5톤": 281000, "5톤": 324000, "5톤축": 362000, "11톤": 410000, "11톤축": 450000, "14톤": 510000}}, {"origin": "대소", "dest": "경남통영", "type": "편도", "rates": {"1톤": 189000, "3.5톤": 281000, "5톤": 324000, "5톤축": 362000, "11톤": 410000, "11톤축": 450000, "14톤": 510000}}, {"origin": "대소", "dest": "경남거제", "type": "편도", "rates": {"1톤": 189000, "3.5톤": 281000, "5톤": 324000, "5톤축": 362000, "11톤": 410000, "11톤축": 445000, "14톤": 510000}}, {"origin": "대소", "dest": "경남남해", "type": "편도", "rates": {"1톤": 184000, "3.5톤": 269000, "5톤": 313000, "5톤축": 346000, "11톤": 399000, "11톤축": 445000, "14톤": 510000}}, {"origin": "대소", "dest": "경남진주", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 265000, "5톤": 308000, "5톤축": 346000, "11톤": 394000, "11톤축": 420000, "14톤": 468000}}, {"origin": "대소", "dest": "경남사천", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 265000, "5톤": 308000, "5톤축": 346000, "11톤": 394000, "11톤축": 420000, "14톤": 468000}}, {"origin": "대소", "dest": "경남합천", "type": "편도", "rates": {"1톤": 184000, "3.5톤": 269000, "5톤": 313000, "5톤축": 346000, "11톤": 399000, "11톤축": 415000, "14톤": 475000}}, {"origin": "대소", "dest": "경남산청", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 260000, "5톤": 302000, "5톤축": 334000, "11톤": 389000, "11톤축": 415000, "14톤": 475000}}, {"origin": "대소", "dest": "경남하동", "type": "편도", "rates": {"1톤": 172000, "3.5톤": 260000, "5톤": 302000, "5톤축": 334000, "11톤": 389000, "11톤축": 415000, "14톤": 475000}}, {"origin": "대소", "dest": "경남창녕", "type": "편도", "rates": {"1톤": 184000, "3.5톤": 269000, "5톤": 313000, "5톤축": 346000, "11톤": 399000, "11톤축": 415000, "14톤": 475000}}, {"origin": "대소", "dest": "경남의령", "type": "편도", "rates": {"1톤": 174000, "3.5톤": 266000, "5톤": 309000, "5톤축": 347000, "11톤": 395000, "11톤축": 415000, "14톤": 475000}}, {"origin": "대소", "dest": "경남함안", "type": "편도", "rates": {"1톤": 173000, "3.5톤": 265000, "5톤": 308000, "5톤축": 346000, "11톤": 395000, "11톤축": 415000, "14톤": 475000}}, {"origin": "대소", "dest": "경남거창", "type": "편도", "rates": {"1톤": 162000, "3.5톤": 253000, "5톤": 292000, "5톤축": 329000, "11톤": 377000, "11톤축": 402000, "14톤": 450000}}, {"origin": "대소", "dest": "경남함양", "type": "편도", "rates": {"1톤": 162000, "3.5톤": 253000, "5톤": 292000, "5톤축": 329000, "11톤": 377000, "11톤축": 402000, "14톤": 450000}}, {"origin": "대소", "dest": "제주제주시", "type": "편도", "rates": {"1톤": 453000, "3.5톤": 1021000, "5톤": 1622000, "5톤축": 1837000, "11톤": 2054000, "11톤축": 2150000, "14톤": 2280000}}, {"origin": "대소", "dest": "제주서귀포", "type": "편도", "rates": {"1톤": 453000, "3.5톤": 1021000, "5톤": 1622000, "5톤축": 1837000, "11톤": 2054000, "11톤축": 2150000, "14톤": 2280000}}]}</script>
+
+<header class="app-header">
+  <div class="brand-bar">
+    <div class="brand-logos">
+      <img id="hdrLogoLeft" alt="동원로엑스 로고" />
+      <span class="brand-divider" id="hdrLogoDivider"></span>
+      <img id="hdrLogoRight" alt="큐셀 로고" />
+    </div>
+    <button class="admin-badge" id="hdrAdminBadge" onclick="openAdminTab()">
+      <span id="hdrAdminText">일반 모드</span>
+    </button>
+  </div>
+  <div class="header-title-wrap">
+    <div class="app-title" id="hdrAppTitle">내륙운송 일지 · 정산</div>
+    <div class="card-sub" id="hdrDriverTag">차주 정보 미등록</div>
+  </div>
+  <div class="notice-bar" id="hdrNoticeBar">
+    <span>📢</span>
+    <span id="hdrNoticeText"></span>
+  </div>
+</header>
+
+<main class="container">
+  <!-- TAB 1: 운행 & 지출 입력 -->
+  <section id="tab-daily" class="tab-panel active">
+    <div class="date-nav">
+      <button onclick="shiftDailyDate(-1)" aria-label="전날">◀</button>
+      <input type="date" id="dailyDate" onchange="renderDaily()" />
+      <button class="btn-today" onclick="setDailyToday()">오늘</button>
+      <button onclick="shiftDailyDate(1)" aria-label="다음날">▶</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-label">당일 운행</div>
+        <div class="kpi-val" id="dailyKpiCount">0회전</div>
+        <div class="kpi-sub" id="dailyKpiTon">0.0톤</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">운송료 (공급가)</div>
+        <div class="kpi-val blue" id="dailyKpiSales">0원</div>
+        <div class="kpi-sub" id="dailyKpiSalesVat">VAT포함 0원</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">당일 지출</div>
+        <div class="kpi-val red" id="dailyKpiExp">0원</div>
+        <div class="kpi-sub" id="dailyKpiExpCnt">0건</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🚚 <span id="tripFormHeading">다회전 운행 등록</span></div>
+        <button class="btn btn-outline btn-sm hidden" id="btnCancelTripEdit" onclick="resetTripForm()">수정 취소</button>
+      </div>
+      <div class="form-row" id="recentDestWrap" style="display:none;">
+        <label class="field-label">자주/최근 간 하차지 빠른 선택</label>
+        <div class="chip-group" id="recentDestChips"></div>
+      </div>
+      <div class="form-grid-2 form-row">
+        <div>
+          <label class="field-label">출발지</label>
+          <select id="tripOrigin" onchange="onRouteSelectionChange()"></select>
+        </div>
+        <div class="search-wrap">
+          <label class="field-label">하차지 (도착지 검색)</label>
+          <input type="text" id="tripDestInput" placeholder="예: 평택, 서울, ㅍㅌ" autocomplete="off"
+                 oninput="filterDestDropdown()" onfocus="filterDestDropdown()" />
+          <div class="search-dropdown" id="destDropdown"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="field-label">적용 차량 톤급 (단가표 자동 계산)</label>
+        <div class="chip-group" id="tripTonChips"></div>
+      </div>
+      <div class="rate-preview">
+        <div>
+          <div class="rate-preview-sub" id="ratePreviewRoute">하차지와 톤급을 선택하세요</div>
+          <div class="rate-preview-main" id="ratePreviewPrice">0원</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="rate-preview-sub" id="ratePreviewVat">VAT(10%) 0원</div>
+          <div style="font-size:13px;font-weight:800;color:var(--navy);" id="ratePreviewTotal">합계 0원</div>
+        </div>
+      </div>
+      <div class="form-grid-3 form-row">
+        <div>
+          <label class="field-label">상차 톤수(선택)</label>
+          <input type="number" step="0.1" id="tripLoadedTon" placeholder="예: 4.8" />
+        </div>
+        <div>
+          <label class="field-label">운송료(수정가능)</label>
+          <input type="number" id="tripBaseFare" placeholder="자동입력" oninput="updateRatePreviewFromInputs()" />
+        </div>
+        <div>
+          <label class="field-label">추가비용(대기등)</label>
+          <input type="number" id="tripExtraFare" placeholder="0" oninput="updateRatePreviewFromInputs()" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="field-label">비고 (화주·경유지·메모)</label>
+        <input type="text" id="tripMemo" placeholder="예: 오전 1회전, 대기 1시간 등" />
+      </div>
+      <button class="btn btn-primary btn-block" id="btnSaveTrip" onclick="saveTrip()">+ 운행 추가 저장</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⛽ 주유 · 톨비 · 수리비 &amp; 영수증 사진</div>
+        <span class="card-sub">사진 자동압축 저장</span>
+      </div>
+      <div class="form-row">
+        <label class="field-label">지출 구분</label>
+        <div class="chip-group" id="expenseCatChips"></div>
+      </div>
+      <div class="form-grid-2 form-row">
+        <div>
+          <label class="field-label">금액 (원)</label>
+          <input type="number" id="expAmount" placeholder="예: 150000" />
+        </div>
+        <div>
+          <label class="field-label">상세 내용 (주유소·공업사 등)</label>
+          <input type="text" id="expMemo" placeholder="예: 대소주유소, 오일교환" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="field-label">영수증 / 수리내역서 사진 첨부 (여러 장 가능)</label>
+        <div class="photo-upload-box">
+          <div class="photo-btn-row">
+            <label class="btn btn-outline btn-sm" style="margin:0;cursor:pointer;">
+              📷 카메라 촬영
+              <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePendingPhotos(this)" />
+            </label>
+            <label class="btn btn-outline btn-sm" style="margin:0;cursor:pointer;">
+              🖼️ 앨범에서 선택
+              <input type="file" accept="image/*" multiple class="hidden" onchange="handlePendingPhotos(this)" />
+            </label>
+          </div>
+          <div class="thumb-list" id="pendingPhotoThumbs"></div>
+        </div>
+      </div>
+      <button class="btn btn-navy btn-block" onclick="saveExpense()">+ 지출 및 영수증 저장</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📋 선택 일자 운행 · 지출 내역</div>
+        <span class="card-sub" id="dailyListDateLabel"></span>
+      </div>
+      <div id="dailyTripList"></div>
+      <div class="divider"></div>
+      <div id="dailyExpenseList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 기간 정산 & 엑셀·카톡 공유 -->
+  <section id="tab-settlement" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📅 정산 기간 지정</div>
+      </div>
+      <div class="form-grid-2 form-row">
+        <div>
+          <label class="field-label">시작일</label>
+          <input type="date" id="settleStart" onchange="renderSettlement()" />
+        </div>
+        <div>
+          <label class="field-label">종료일</label>
+          <input type="date" id="settleEnd" onchange="renderSettlement()" />
+        </div>
+      </div>
+      <div class="chip-group">
+        <button class="chip chip-sm" onclick="setSettlePreset('thisMonth')">이번 달</button>
+        <button class="chip chip-sm" onclick="setSettlePreset('lastMonth')">지난 달</button>
+        <button class="chip chip-sm" onclick="setSettlePreset('thisWeek')">이번 주</button>
+        <button class="chip chip-sm" onclick="setSettlePreset('last7')">최근 7일</button>
+        <button class="chip chip-sm" onclick="setSettlePreset('today')">오늘</button>
+      </div>
+    </div>
+
+    <div class="settle-hero">
+      <div class="settle-hero-row">
+        <span class="settle-hero-label">총 운송료 (공급가액)</span>
+        <span class="settle-hero-label" id="settleTripCountBadge">0회전 · 0.0톤</span>
+      </div>
+      <div class="settle-hero-big" id="settleTotalSupply">0원</div>
+      <div style="font-size:12.5px;opacity:0.9;margin-top:2px;" id="settleVatLine">부가세(10%) 0원 · VAT 포함 0원</div>
+      <div class="settle-hero-grid">
+        <div>
+          <div class="settle-mini-label">총 지출 (주유·톨비·수리)</div>
+          <div class="settle-mini-val" id="settleTotalExp">0원</div>
+        </div>
+        <div>
+          <div class="settle-mini-label">예상 순수익 (공급가-지출)</div>
+          <div class="settle-mini-val" id="settleNetProfit">0원</div>
+        </div>
+        <div>
+          <div class="settle-mini-label">주유 / 톨비 / 수리·기타</div>
+          <div class="settle-mini-val" style="font-size:12.5px;" id="settleExpBreakdown">0 / 0 / 0</div>
+        </div>
+        <div>
+          <div class="settle-mini-label">실입금 대비 잔액 (VAT포함-지출)</div>
+          <div class="settle-mini-val" id="settleCashBalance">0원</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📤 카카오톡 공유 · 엑셀 정산서 생성</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-kakao btn-block" onclick="exportAndShareExcel()">
+          📊 엑셀(.xlsx) 정산서 카카오톡 공유 / 저장
+        </button>
+        <div class="form-grid-2">
+          <button class="btn btn-primary btn-sm" style="height:40px;" onclick="shareKakaoSummaryText()">
+            💬 카톡 요약문 공유
+          </button>
+          <button class="btn btn-accent btn-sm" style="height:40px;" onclick="sharePeriodPhotos()">
+            📷 영수증 사진 공유 (<span id="settlePhotoCountBtn">0</span>매)
+          </button>
+        </div>
+      </div>
+      <div class="card-sub" style="margin-top:8px;">
+        • 엑셀 파일에는 <b>[정산요약]</b>, <b>[운행상세]</b>, <b>[지출_수리상세]</b> 3개 시트와 자동 합계 수식이 포함됩니다.<br/>
+        • 단독 앱(APK)에서는 오프라인에서도 엑셀 생성 및 카카오톡 파일 전송이 바로 작동합니다.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="subtabs">
+        <button class="subtab active" onclick="switchSettleSubtab('daily', this)">일자별 요약</button>
+        <button class="subtab" onclick="switchSettleSubtab('trips', this)">운행 상세</button>
+        <button class="subtab" onclick="switchSettleSubtab('expenses', this)">지출·수리</button>
+        <button class="subtab" onclick="switchSettleSubtab('photos', this)">영수증 사진</button>
+      </div>
+      <div id="settleSubDaily"></div>
+      <div id="settleSubTrips" class="hidden"></div>
+      <div id="settleSubExpenses" class="hidden"></div>
+      <div id="settleSubPhotos" class="hidden"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 단가표 조회 -->
+  <section id="tab-rates" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📑 내륙운송 단가표 조회</div>
+        <span class="badge badge-blue" id="ratesTotalBadge">총 0개 구간</span>
+      </div>
+      <div class="form-row">
+        <input type="text" id="rateSearchInput" placeholder="하차지 검색 (예: 평택, 강릉, 제주, ㅍㅌ)" oninput="renderRateTable()" />
+      </div>
+      <div class="chip-group" id="regionFilterChips" style="margin-bottom:8px;"></div>
+      <div class="table-wrap" id="rateTableContainer"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: 설정 & 관리자 모드 -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">👤 차주 기본 정보 (정산서 상단 표시)</div>
+      </div>
+      <div class="form-grid-2 form-row">
+        <div>
+          <label class="field-label">차주 성명</label>
+          <input type="text" id="profName" placeholder="예: 홍길동" />
+        </div>
+        <div>
+          <label class="field-label">차량 번호</label>
+          <input type="text" id="profPlate" placeholder="예: 충북80아1234" />
+        </div>
+      </div>
+      <div class="form-grid-2 form-row">
+        <div>
+          <label class="field-label">주력 차량 톤급 (기본 선택)</label>
+          <select id="profTon"></select>
+        </div>
+        <div>
+          <label class="field-label">기본 출발지</label>
+          <select id="profOrigin"></select>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:13.5px;font-weight:700;">부가세(10%) 별도 합산 표시</div>
+          <div class="card-sub">엑셀 및 화면에 VAT 10% 자동 계산</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="profVat" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <button class="btn btn-primary btn-block" style="margin-top:8px;" onclick="saveDriverProfile()">차주 정보 저장</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔄 최신 단가표 · 설정 파일 적용</div>
+      </div>
+      <div class="card-sub" style="margin-bottom:10px;">
+        운송사 관리자가 카톡으로 보낸 <b>설정 파일(.json)</b>을 선택하면 최신 단가표와 공지사항이 내 앱에 바로 반영됩니다. (기존 운행 기록 유지)
+      </div>
+      <label class="btn btn-outline btn-block" style="cursor:pointer;">
+        📥 관리자 설정파일(.json) 불러오기
+        <input type="file" accept=".json,application/json" class="hidden" onchange="importAdminConfigJson(this)" />
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">💾 내 운행기록 · 영수증 백업 및 복원</div>
+      </div>
+      <div class="card-sub" style="margin-bottom:10px;">
+        휴대폰 교체 시 운행 내역과 지출·영수증 사진 데이터를 안전하게 백업하고 복원할 수 있습니다.
+      </div>
+      <div class="form-grid-2">
+        <button class="btn btn-outline btn-sm" style="height:40px;" onclick="backupUserData()">백업 파일 저장</button>
+        <label class="btn btn-outline btn-sm" style="height:40px;cursor:pointer;margin:0;">
+          백업 복원하기
+          <input type="file" accept=".json,application/json" class="hidden" onchange="restoreUserData(this)" />
+        </label>
+      </div>
+    </div>
+
+    <div class="card" style="border: 1.5px solid #93C5FD;">
+      <div class="card-header">
+        <div class="card-title">🔒 관리자 모드 (단가표·로고·배포 관리)</div>
+        <button class="btn btn-danger btn-sm hidden" id="btnAdminLogout" onclick="adminLogout()">잠금</button>
+      </div>
+
+      <div id="adminLockedView">
+        <div class="info-box">
+          관리자 비밀번호를 입력하면 <b>단가표 엑셀 업로드, 구간 단가 수정, 회사 로고/공지 변경, 일반 차주 배포용 설정파일 생성</b>을 직접 할 수 있습니다.<br/>
+          <span style="color:#475569;">(최초 기본 비밀번호: <b>1234</b> — 로그인 후 꼭 변경하세요)</span>
+        </div>
+        <div class="form-row">
+          <input type="password" id="adminPwInput" placeholder="관리자 비밀번호 입력" onkeydown="if(event.key==='Enter') adminLogin()" />
+        </div>
+        <button class="btn btn-navy btn-block" onclick="adminLogin()">관리자 모드 열기</button>
+      </div>
+
+      <div id="adminUnlockedView" class="hidden">
+        <div class="warn-box">
+          ✅ <b>관리자 모드 활성화됨</b> — 수정한 단가표·공지사항을 차주 앱에 반영하려면 아래 <b>[차주 업데이트용 설정파일(.json) 공유]</b> 버튼을 눌러 카톡방에 전송하세요.
+        </div>
+
+        <div style="font-weight:800;font-size:14px;color:var(--navy);margin:12px 0 6px;">1. 단가표 엑셀 일괄 업로드 / 다운로드</div>
+        <div class="card-sub" style="margin-bottom:8px;">
+          기존 <b>내륙운송단가.xlsx</b> 양식(출발지, 하차지, 1톤~14톤 컬럼)을 올리면 전체 단가가 자동 교체됩니다.
+        </div>
+        <div class="form-grid-2" style="margin-bottom:10px;">
+          <label class="btn btn-primary btn-sm" style="height:40px;cursor:pointer;margin:0;">
+            📤 단가표 엑셀 업로드
+            <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="adminUploadRateExcel(this)" />
+          </label>
+          <button class="btn btn-outline btn-sm" style="height:40px;" onclick="adminDownloadCurrentRates()">📥 현재 단가표 받기</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div style="font-weight:800;font-size:14px;color:var(--navy);margin:12px 0 6px;">2. 개별 구간 단가 추가 · 수정 · 삭제</div>
+        <div class="form-grid-2 form-row">
+          <input type="text" id="adminRouteSearch" placeholder="수정할 하차지 검색" oninput="renderAdminRouteEditorList()" />
+          <button class="btn btn-accent btn-sm" style="height:42px;" onclick="openRouteEditModal(-1)">+ 새 구간 추가</button>
+        </div>
+        <div id="adminRouteList" style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:6px;background:#F8FAFC;"></div>
+
+        <div class="divider"></div>
+
+        <div style="font-weight:800;font-size:14px;color:var(--navy);margin:12px 0 6px;">3. 앱 제목 · 회사명 · 공지사항 · 로고 관리</div>
+        <div class="form-row">
+          <label class="field-label">앱 상단 제목</label>
+          <input type="text" id="admAppTitle" />
+        </div>
+        <div class="form-row">
+          <label class="field-label">엑셀 정산서 운송사 표기명</label>
+          <input type="text" id="admCompanyName" />
+        </div>
+        <div class="form-row">
+          <label class="field-label">상단 공지 배너 문구 (비워두면 숨김)</label>
+          <textarea id="admNotice" placeholder="차주들에게 보여줄 공지사항"></textarea>
+        </div>
+        <div class="form-row">
+          <label class="field-label">지출 구분 항목 (쉼표로 구분)</label>
+          <input type="text" id="admExpenseCats" placeholder="주유비, 톨비, 수리비, 기타경비" />
+        </div>
+        <div class="form-grid-2 form-row">
+          <label class="btn btn-outline btn-sm" style="height:38px;cursor:pointer;margin:0;">
+            🖼️ 좌측 로고 변경
+            <input type="file" accept="image/*" class="hidden" onchange="adminChangeLogo('left', this)" />
+          </label>
+          <label class="btn btn-outline btn-sm" style="height:38px;cursor:pointer;margin:0;">
+            🖼️ 우측 로고 변경
+            <input type="file" accept="image/*" class="hidden" onchange="adminChangeLogo('right', this)" />
+          </label>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="adminSaveBranding()">브랜딩 · 공지 · 항목 저장</button>
+
+        <div class="divider"></div>
+
+        <div style="font-weight:800;font-size:14px;color:var(--navy);margin:12px 0 6px;">4. 관리자 비밀번호 변경</div>
+        <div class="form-grid-2 form-row">
+          <input type="password" id="admNewPw" placeholder="새 비밀번호" />
+          <input type="password" id="admNewPwConfirm" placeholder="새 비밀번호 확인" />
+        </div>
+        <button class="btn btn-outline btn-block" onclick="adminChangePassword()">비밀번호 변경 저장</button>
+
+        <div class="divider"></div>
+
+        <div style="font-weight:800;font-size:14px;color:var(--navy);margin:12px 0 6px;">5. 🚀 일반 차주 배포 도구</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-kakao btn-block" onclick="adminExportConfigJson()">
+            📦 차주 업데이트용 설정파일(.json) 카톡 공유 / 저장
+          </button>
+          <button class="btn btn-success btn-block" onclick="adminExportUpdatedHtml()">
+            📱 수정사항 반영된 원본 코드(.html) 저장
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="text-align:center;color:var(--muted);font-size:12px;">
+      설정 버전: <span id="footerConfigVer"></span> · 등록 구간: <span id="footerRouteCnt"></span>개 · 실행환경: <span id="footerRuntime"></span>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="daily" onclick="switchTab('daily', this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+    운행입력
+  </button>
+  <button class="nav-btn" data-tab="settlement" onclick="switchTab('settlement', this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+    기간정산
+  </button>
+  <button class="nav-btn" data-tab="rates" onclick="switchTab('rates', this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+    단가표
+  </button>
+  <button class="nav-btn" data-tab="settings" onclick="switchTab('settings', this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    설정·관리
+  </button>
+</nav>
+
+<div class="modal-backdrop" id="photoModal" onclick="if(event.target===this) closePhotoModal()">
+  <div class="modal-box">
+    <div class="card-header">
+      <div class="card-title" id="photoModalTitle">영수증 사진</div>
+      <button class="btn btn-outline btn-sm" onclick="closePhotoModal()">닫기</button>
+    </div>
+    <img id="photoModalImg" class="modal-img" alt="영수증 확대" />
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button class="btn btn-primary btn-block" onclick="downloadModalPhoto()">이 사진 저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="routeEditModal" onclick="if(event.target===this) closeRouteEditModal()">
+  <div class="modal-box">
+    <div class="card-header">
+      <div class="card-title" id="routeEditTitle">구간 단가 편집</div>
+      <button class="btn btn-outline btn-sm" onclick="closeRouteEditModal()">닫기</button>
+    </div>
+    <div class="form-grid-2 form-row">
+      <div>
+        <label class="field-label">출발지</label>
+        <input type="text" id="editRouteOrigin" value="대소" />
+      </div>
+      <div>
+        <label class="field-label">하차지</label>
+        <input type="text" id="editRouteDest" placeholder="예: 경기평택" />
+      </div>
+    </div>
+    <div id="editRouteRatesGrid" class="form-grid-2 form-row"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button class="btn btn-danger btn-sm hidden" id="btnDeleteRoute" style="height:44px;" onclick="deleteEditingRoute()">삭제</button>
+      <button class="btn btn-primary btn-block" onclick="saveEditingRoute()">구간 저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LS_CONFIG = 'dw_qcells_config_v1';
+const LS_TRIPS = 'dw_qcells_trips_v1';
+const LS_EXPENSES = 'dw_qcells_expenses_v1';
+const LS_PROFILE = 'dw_qcells_profile_v1';
+const LS_RECENT_DESTS = 'dw_qcells_recent_dests_v1';
+
+let appConfig = null;
+let trips = [];
+let expenses = [];
+let driverProfile = { name: '', plate: '', defaultTon: '5톤', defaultOrigin: '대소', vatEnabled: true };
+let selectedTon = '5톤';
+let selectedExpenseCat = '주유비';
+let editingTripId = null;
+let pendingPhotos = [];
+let isAdminUnlocked = false;
+let editingRouteIndex = -1;
+let currentRegionFilter = '전체';
+let modalPhotoData = null;
+
+function hasAndroidBridge() {
+  return typeof window.AndroidBridge !== 'undefined' && window.AndroidBridge !== null;
+}
+
+window.handleAndroidBack = function() {
+  const pm = document.getElementById('photoModal');
+  if (pm && pm.classList.contains('open')) { closePhotoModal(); return true; }
+  const rm = document.getElementById('routeEditModal');
+  if (rm && rm.classList.contains('open')) { closeRouteEditModal(); return true; }
+  const dd = document.getElementById('destDropdown');
+  if (dd && dd.classList.contains('open')) { dd.classList.remove('open'); return true; }
+  const activeTab = document.querySelector('.tab-panel.active');
+  if (activeTab && activeTab.id !== 'tab-daily') { switchTab('daily'); return true; }
+  return false;
+};
+
+// ==================== INDEXEDDB FOR RECEIPT PHOTOS ====================
+const DB_NAME = 'DWQcellsReceiptsDB';
+const DB_STORE = 'photos';
+let photoDb = null;
+let memPhotos = {};
+
+function initPhotoDB() {
+  return new Promise((resolve) => {
+    if (!window.indexedDB) return resolve(null);
+    try {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE, { keyPath: 'id' });
+      };
+      req.onsuccess = (e) => { photoDb = e.target.result; resolve(photoDb); };
+      req.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+function dbPutPhoto(record) {
+  return new Promise((resolve) => {
+    memPhotos[record.id] = record;
+    if (!photoDb) return resolve(true);
+    try {
+      const tx = photoDb.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).put(record);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch { resolve(false); }
+  });
+}
+function dbGetPhoto(id) {
+  return new Promise((resolve) => {
+    if (!photoDb) return resolve(memPhotos[id] || null);
+    try {
+      const tx = photoDb.transaction(DB_STORE, 'readonly');
+      const req = tx.objectStore(DB_STORE).get(id);
+      req.onsuccess = () => resolve(req.result || memPhotos[id] || null);
+      req.onerror = () => resolve(memPhotos[id] || null);
+    } catch { resolve(memPhotos[id] || null); }
+  });
+}
+function dbGetAllPhotos() {
+  return new Promise((resolve) => {
+    if (!photoDb) return resolve(Object.values(memPhotos));
+    try {
+      const tx = photoDb.transaction(DB_STORE, 'readonly');
+      const req = tx.objectStore(DB_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve(Object.values(memPhotos));
+    } catch { resolve(Object.values(memPhotos)); }
+  });
+}
+function dbDeletePhoto(id) {
+  return new Promise((resolve) => {
+    delete memPhotos[id];
+    if (!photoDb) return resolve(true);
+    try {
+      const tx = photoDb.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).delete(id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch { resolve(false); }
+  });
+}
+
+// ==================== UTILITIES ====================
+function fmtNum(n) { return (Math.round(Number(n) || 0)).toLocaleString('ko-KR'); }
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escapeXml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+function uint8ToBase64(u8) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < u8.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+function strToBase64Utf8(str) {
+  return uint8ToBase64(new TextEncoder().encode(str));
+}
+
+const CHOSEONG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+function getChoseong(str) {
+  let out = '';
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i) - 0xAC00;
+    if (code >= 0 && code <= 11171) out += CHOSEONG[Math.floor(code / 588)];
+    else out += str[i];
+  }
+  return out;
+}
+function matchKorean(target, query) {
+  if (!query) return true;
+  const q = query.trim().toLowerCase().replace(/\s+/g, '');
+  const t = String(target || '').toLowerCase().replace(/\s+/g, '');
+  if (t.includes(q)) return true;
+  return getChoseong(t).includes(q);
+}
+
+async function sha256Hex(str) {
+  if (window.crypto && window.crypto.subtle) {
+    try {
+      const buf = new TextEncoder().encode(str);
+      const hash = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch {}
+  }
+  function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+  const maxWord = Math.pow(2, 32);
+  let res = '', words = [];
+  const hash = sha256Hex.h = sha256Hex.h || [];
+  const k = sha256Hex.k = sha256Hex.k || [];
+  let primeCounter = k.length;
+  const isComposite = {};
+  for (let cand = 2; primeCounter < 64; cand++) {
+    if (!isComposite[cand]) {
+      for (let i = 0; i < 313; i += cand) isComposite[i] = cand;
+      hash[primeCounter] = (Math.pow(cand, .5) * maxWord) | 0;
+      k[primeCounter++] = (Math.pow(cand, 1/3) * maxWord) | 0;
+    }
+  }
+  const utf8 = unescape(encodeURIComponent(str));
+  const asciiBitLength = utf8.length * 8;
+  let padded = utf8 + '\x80';
+  while (padded.length % 64 - 56) padded += '\x00';
+  for (let i = 0; i < padded.length; i++) words[i >> 2] |= padded.charCodeAt(i) << ((3 - i) % 4) * 8;
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+  const h = hash.slice(0, 8);
+  for (let j = 0; j < words.length;) {
+    const w = words.slice(j, j += 16);
+    const oldH = h.slice(0);
+    for (let i = 0; i < 64; i++) {
+      const w15 = w[i - 15], w2 = w[i - 2];
+      const a = h[0], e = h[4];
+      const t1 = h[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & h[5]) ^ ((~e) & h[6])) + k[i]
+        + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+      const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
+      h.unshift((t1 + t2) | 0); h[4] = (h[4] + t1) | 0; h.pop();
+    }
+    for (let i = 0; i < 8; i++) h[i] = (h[i] + oldH[i]) | 0;
+  }
+  for (let i = 0; i < 8; i++) for (let j = 3; j + 1; j--) {
+    const b = (h[i] >> (j * 8)) & 255;
+    res += ((b < 16) ? 0 : '') + b.toString(16);
+  }
+  return res;
+}
+
+function compressImageFile(file, maxWidth = 1080, quality = 0.75) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = Math.round(h * (maxWidth / w)); w = maxWidth; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function dataUrlToFile(dataUrl, fileName) {
+  const arr = dataUrl.split(',');
+  const mime = arr[0].match(/:(.*?);/)[1];
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8 = new Uint8Array(n);
+  while (n--) u8[n] = bstr.charCodeAt(n);
+  return new File([u8], fileName, { type: mime });
+}
+
+// ==================== ZERO-DEPENDENCY OFFLINE XLSX GENERATOR (FALLBACK) ====================
+function buildOfflineXlsxUint8(sheets) {
+  // sheets: [{ name: '정산요약', rows: [[valOrFormulaObj, ...], ...], cols: [14, 28, ...] }]
+  const enc = new TextEncoder();
+  const crcTable = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    crcTable[i] = c >>> 0;
+  }
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function colName(n) {
+    let s = '';
+    while (n >= 0) { s = String.fromCharCode((n % 26) + 65) + s; n = Math.floor(n / 26) - 1; }
+    return s;
+  }
+  function makeSheetXml(rows, cols) {
+    let colsXml = '';
+    if (cols && cols.length) {
+      colsXml = '<cols>' + cols.map((w, i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('') + '</cols>';
+    }
+    let rowsXml = '';
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row || !row.length) continue;
+      let cells = '';
+      for (let c = 0; c < row.length; c++) {
+        const val = row[c];
+        if (val === '' || val === null || val === undefined) continue;
+        const ref = colName(c) + (r + 1);
+        if (typeof val === 'object' && val.f) {
+          cells += `<c r="${ref}"><f>${escapeXml(val.f)}</f></c>`;
+        } else if (typeof val === 'number' && !isNaN(val)) {
+          cells += `<c r="${ref}"><v>${val}</v></c>`;
+        } else {
+          cells += `<c r="${ref}" t="inlineStr"><is><t>${escapeXml(val)}</t></is></c>`;
+        }
+      }
+      if (cells) rowsXml += `<row r="${r+1}">${cells}</row>`;
+    }
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${colsXml}<sheetData>${rowsXml}</sheetData></worksheet>`;
+  }
+
+  const files = [];
+  const ctOverrides = sheets.map((_, i) =>
+    `<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`
+  ).join('');
+  files.push({
+    name: '[Content_Types].xml',
+    data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+${ctOverrides}</Types>`)
+  });
+  files.push({
+    name: '_rels/.rels',
+    data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`)
+  });
+  files.push({
+    name: 'xl/workbook.xml',
+    data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets>${sheets.map((s, i) => `<sheet name="${escapeXml(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>
+</workbook>`)
+  });
+  files.push({
+    name: 'xl/_rels/workbook.xml.rels',
+    data: enc.encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+${sheets.map((_, i) => `<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}
+</Relationships>`)
+  });
+  sheets.forEach((s, i) => {
+    files.push({ name: `xl/worksheets/sheet${i+1}.xml`, data: enc.encode(makeSheetXml(s.rows, s.cols)) });
+  });
+
+  // Pack ZIP (Store method 0)
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const f of files) {
+    const nameBytes = enc.encode(f.name);
+    const dataBytes = f.data;
+    const crc = crc32(dataBytes);
+    const lh = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034B50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, dataBytes.length, true);
+    lv.setUint32(22, dataBytes.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lh.set(nameBytes, 30);
+    localParts.push(lh, dataBytes);
+
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014B50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, dataBytes.length, true);
+    cv.setUint32(24, dataBytes.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nameBytes, 46);
+    centralParts.push(ch);
+    offset += lh.length + dataBytes.length;
+  }
+  const cdSize = centralParts.reduce((s, p) => s + p.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054B50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+
+  const out = new Uint8Array(offset + cdSize + 22);
+  let pos = 0;
+  for (const p of localParts) { out.set(p, pos); pos += p.length; }
+  for (const p of centralParts) { out.set(p, pos); pos += p.length; }
+  out.set(eocd, pos);
+  return out;
+}
+
+// ==================== INITIALIZATION ====================
+async function initApp() {
+  await initPhotoDB();
+
+  const embedded = JSON.parse(document.getElementById('embedded-app-config').textContent);
+  try {
+    const savedCfg = JSON.parse(localStorage.getItem(LS_CONFIG) || 'null');
+    if (savedCfg && savedCfg.routes && savedCfg.routes.length > 0) {
+      if (embedded.configVersion && savedCfg.configVersion !== embedded.configVersion && !savedCfg._localAdminEdited) {
+        appConfig = embedded;
+        localStorage.setItem(LS_CONFIG, JSON.stringify(appConfig));
+      } else {
+        appConfig = savedCfg;
+      }
+    } else {
+      appConfig = embedded;
+      localStorage.setItem(LS_CONFIG, JSON.stringify(appConfig));
+    }
+  } catch { appConfig = embedded; }
+
+  try { trips = JSON.parse(localStorage.getItem(LS_TRIPS) || '[]'); } catch { trips = []; }
+  try { expenses = JSON.parse(localStorage.getItem(LS_EXPENSES) || '[]'); } catch { expenses = []; }
+  try {
+    const p = JSON.parse(localStorage.getItem(LS_PROFILE) || 'null');
+    if (p) driverProfile = Object.assign(driverProfile, p);
+  } catch {}
+
+  selectedTon = driverProfile.defaultTon || appConfig.tonCols[2] || appConfig.tonCols[0];
+  selectedExpenseCat = appConfig.expenseCategories[0] || '주유비';
+
+  applyBranding();
+  populateDynamicControls();
+
+  document.getElementById('dailyDate').value = todayStr();
+  setSettlePreset('thisMonth', false);
+  renderDaily();
+  renderSettlement();
+  renderRateTable();
+  loadProfileForm();
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrap')) document.getElementById('destDropdown').classList.remove('open');
+  });
+}
+
+function applyBranding() {
+  const left = document.getElementById('hdrLogoLeft');
+  const right = document.getElementById('hdrLogoRight');
+  const div = document.getElementById('hdrLogoDivider');
+  if (appConfig.logoLeft) { left.src = appConfig.logoLeft; left.classList.remove('hidden'); } else left.classList.add('hidden');
+  if (appConfig.logoRight) { right.src = appConfig.logoRight; right.classList.remove('hidden'); } else right.classList.add('hidden');
+  div.classList.toggle('hidden', !(appConfig.logoLeft && appConfig.logoRight));
+
+  document.getElementById('hdrAppTitle').textContent = appConfig.appTitle || '내륙운송 일지 · 정산';
+  document.title = appConfig.companyName || appConfig.appTitle;
+
+  const noticeBar = document.getElementById('hdrNoticeBar');
+  if (appConfig.notice && appConfig.notice.trim()) {
+    document.getElementById('hdrNoticeText').textContent = appConfig.notice.trim();
+    noticeBar.classList.remove('hidden');
+  } else noticeBar.classList.add('hidden');
+
+  const tag = driverProfile.name || driverProfile.plate
+    ? `${driverProfile.name || ''} ${driverProfile.plate ? '(' + driverProfile.plate + ')' : ''}`.trim()
+    : '설정에서 차주 정보 입력';
+  document.getElementById('hdrDriverTag').textContent = tag;
+
+  document.getElementById('footerConfigVer').textContent = appConfig.configVersion || '-';
+  document.getElementById('footerRouteCnt').textContent = appConfig.routes.length;
+  document.getElementById('footerRuntime').textContent = hasAndroidBridge() ? '안드로이드 단독 앱' : '웹 브라우저';
+}
+
+function getUniqueOrigins() {
+  const set = new Set(appConfig.routes.map(r => r.origin).filter(Boolean));
+  if (set.size === 0) set.add('대소');
+  return Array.from(set);
+}
+
+function populateDynamicControls() {
+  const origins = getUniqueOrigins();
+  const originSel = document.getElementById('tripOrigin');
+  const profOriginSel = document.getElementById('profOrigin');
+  const optHtml = origins.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+  originSel.innerHTML = optHtml;
+  profOriginSel.innerHTML = optHtml;
+  if (origins.includes(driverProfile.defaultOrigin)) {
+    originSel.value = driverProfile.defaultOrigin;
+    profOriginSel.value = driverProfile.defaultOrigin;
+  }
+
+  document.getElementById('tripTonChips').innerHTML = appConfig.tonCols.map(t =>
+    `<button type="button" class="chip ${t === selectedTon ? 'active' : ''}" onclick="selectTripTon('${escapeHtml(t)}')">${escapeHtml(t)}</button>`
+  ).join('');
+  document.getElementById('profTon').innerHTML = appConfig.tonCols.map(t =>
+    `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`
+  ).join('');
+
+  const cats = appConfig.expenseCategories && appConfig.expenseCategories.length ? appConfig.expenseCategories : ['주유비', '톨비', '수리비', '기타경비'];
+  if (!cats.includes(selectedExpenseCat)) selectedExpenseCat = cats[0];
+  document.getElementById('expenseCatChips').innerHTML = cats.map(c =>
+    `<button type="button" class="chip chip-sm ${c === selectedExpenseCat ? 'active' : ''}" onclick="selectExpenseCat('${escapeHtml(c)}')">${escapeHtml(c)}</button>`
+  ).join('');
+
+  const regions = ['전체', '광역시', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
+  document.getElementById('regionFilterChips').innerHTML = regions.map(r =>
+    `<button type="button" class="chip chip-sm ${r === currentRegionFilter ? 'active' : ''}" onclick="setRegionFilter('${r}')">${r}</button>`
+  ).join('');
+
+  renderRecentDestChips();
+}
+
+function switchTab(tabName, btnEl) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  else {
+    const target = document.querySelector(`.nav-btn[data-tab="${tabName}"]`);
+    if (target) target.classList.add('active');
+  }
+  if (tabName === 'settlement') renderSettlement();
+  if (tabName === 'rates') renderRateTable();
+  if (tabName === 'daily') renderDaily();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+function openAdminTab() {
+  switchTab('settings');
+  setTimeout(() => document.getElementById('adminLockedView').scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+}
+
+// ==================== TAB 1: DAILY LOG ====================
+function shiftDailyDate(delta) {
+  const el = document.getElementById('dailyDate');
+  const d = new Date((el.value || todayStr()) + 'T00:00:00');
+  d.setDate(d.getDate() + delta);
+  el.value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  renderDaily();
+}
+function setDailyToday() { document.getElementById('dailyDate').value = todayStr(); renderDaily(); }
+function getRecentDests() { try { return JSON.parse(localStorage.getItem(LS_RECENT_DESTS) || '[]'); } catch { return []; } }
+function pushRecentDest(dest) {
+  let list = getRecentDests().filter(d => d !== dest);
+  list.unshift(dest);
+  localStorage.setItem(LS_RECENT_DESTS, JSON.stringify(list.slice(0, 6)));
+  renderRecentDestChips();
+}
+function renderRecentDestChips() {
+  const list = getRecentDests();
+  const wrap = document.getElementById('recentDestWrap');
+  if (!list.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  document.getElementById('recentDestChips').innerHTML = list.map(d =>
+    `<button type="button" class="chip chip-sm chip-recent" onclick="pickDest('${escapeHtml(d)}')">${escapeHtml(d)}</button>`
+  ).join('');
+}
+
+function filterDestDropdown() {
+  const origin = document.getElementById('tripOrigin').value;
+  const q = document.getElementById('tripDestInput').value.trim();
+  const dd = document.getElementById('destDropdown');
+  const matched = appConfig.routes.filter(r => r.origin === origin && matchKorean(r.dest, q)).slice(0, 40);
+  dd.innerHTML = !matched.length
+    ? `<div class="search-item"><span style="color:var(--muted)">일치하는 하차지가 없습니다 (직접 입력 가능)</span></div>`
+    : matched.map(r => `<div class="search-item" onclick="pickDest('${escapeHtml(r.dest)}')">
+        <span class="search-item-dest">${escapeHtml(r.dest)}</span>
+        <span class="search-item-rate">${selectedTon} ${fmtNum(r.rates[selectedTon] || 0)}원</span>
+      </div>`).join('');
+  dd.classList.add('open');
+  onRouteSelectionChange();
+}
+function pickDest(dest) {
+  document.getElementById('tripDestInput').value = dest;
+  document.getElementById('destDropdown').classList.remove('open');
+  onRouteSelectionChange();
+}
+function selectTripTon(ton) {
+  selectedTon = ton;
+  document.querySelectorAll('#tripTonChips .chip').forEach(c => c.classList.toggle('active', c.textContent === ton));
+  onRouteSelectionChange();
+}
+function findRate(origin, dest, ton) {
+  const exact = appConfig.routes.find(r => r.origin === origin && r.dest === dest);
+  if (exact && exact.rates[ton] !== undefined) return { route: exact, price: exact.rates[ton] };
+  return { route: null, price: 0 };
+}
+function onRouteSelectionChange() {
+  const origin = document.getElementById('tripOrigin').value;
+  const dest = document.getElementById('tripDestInput').value.trim();
+  const { route, price } = findRate(origin, dest, selectedTon);
+  if (route) document.getElementById('tripBaseFare').value = price;
+  updateRatePreviewFromInputs();
+}
+function updateRatePreviewFromInputs() {
+  const origin = document.getElementById('tripOrigin').value;
+  const dest = document.getElementById('tripDestInput').value.trim();
+  const base = Number(document.getElementById('tripBaseFare').value) || 0;
+  const extra = Number(document.getElementById('tripExtraFare').value) || 0;
+  const supply = base + extra;
+  const vat = driverProfile.vatEnabled ? Math.round(supply * 0.1) : 0;
+  document.getElementById('ratePreviewRoute').textContent = dest ? `${origin} → ${dest} (${selectedTon})` : '하차지와 톤급을 선택하세요';
+  document.getElementById('ratePreviewPrice').textContent = `${fmtNum(supply)}원`;
+  document.getElementById('ratePreviewVat').textContent = driverProfile.vatEnabled ? `VAT(10%) ${fmtNum(vat)}원` : 'VAT 미적용';
+  document.getElementById('ratePreviewTotal').textContent = `합계 ${fmtNum(supply + vat)}원`;
+}
+
+function saveTrip() {
+  const date = document.getElementById('dailyDate').value || todayStr();
+  const origin = document.getElementById('tripOrigin').value || '대소';
+  const dest = document.getElementById('tripDestInput').value.trim();
+  const loadedTon = document.getElementById('tripLoadedTon').value ? Number(document.getElementById('tripLoadedTon').value) : null;
+  const baseFare = Number(document.getElementById('tripBaseFare').value) || 0;
+  const extraFare = Number(document.getElementById('tripExtraFare').value) || 0;
+  const memo = document.getElementById('tripMemo').value.trim();
+
+  if (!dest) { showToast('하차지(도착지)를 입력하거나 선택하세요.'); return; }
+  if (baseFare <= 0 && extraFare <= 0) { showToast('운송료가 0원입니다. 단가를 확인하세요.'); return; }
+
+  const supply = baseFare + extraFare;
+  const vat = driverProfile.vatEnabled ? Math.round(supply * 0.1) : 0;
+
+  if (editingTripId) {
+    const idx = trips.findIndex(t => t.id === editingTripId);
+    if (idx !== -1) trips[idx] = { ...trips[idx], date, origin, dest, tonClass: selectedTon, loadedTon, baseFare, extraFare, supply, vat, total: supply + vat, memo };
+    showToast('운행 기록이 수정되었습니다.');
+  } else {
+    const dayCount = trips.filter(t => t.date === date).length;
+    trips.push({ id: uid(), date, turn: dayCount + 1, origin, dest, tonClass: selectedTon, loadedTon, baseFare, extraFare, supply, vat, total: supply + vat, memo, createdAt: Date.now() });
+    pushRecentDest(dest);
+    showToast(`${dest} (${selectedTon}) 운행이 저장되었습니다.`);
+  }
+  localStorage.setItem(LS_TRIPS, JSON.stringify(trips));
+  resetTripForm();
+  renderDaily();
+}
+
+function resetTripForm() {
+  editingTripId = null;
+  document.getElementById('tripFormHeading').textContent = '다회전 운행 등록';
+  document.getElementById('btnSaveTrip').textContent = '+ 운행 추가 저장';
+  document.getElementById('btnCancelTripEdit').classList.add('hidden');
+  ['tripDestInput','tripLoadedTon','tripBaseFare','tripExtraFare','tripMemo'].forEach(id => document.getElementById(id).value = '');
+  updateRatePreviewFromInputs();
+}
+
+function editTrip(id) {
+  const t = trips.find(x => x.id === id);
+  if (!t) return;
+  editingTripId = id;
+  document.getElementById('dailyDate').value = t.date;
+  document.getElementById('tripOrigin').value = t.origin;
+  document.getElementById('tripDestInput').value = t.dest;
+  selectTripTon(t.tonClass);
+  document.getElementById('tripLoadedTon').value = t.loadedTon ?? '';
+  document.getElementById('tripBaseFare').value = t.baseFare;
+  document.getElementById('tripExtraFare').value = t.extraFare || '';
+  document.getElementById('tripMemo').value = t.memo || '';
+  document.getElementById('tripFormHeading').textContent = '운행 내역 수정 중';
+  document.getElementById('btnSaveTrip').textContent = '수정 내용 저장';
+  document.getElementById('btnCancelTripEdit').classList.remove('hidden');
+  updateRatePreviewFromInputs();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteTrip(id) {
+  if (!confirm('이 운행 기록을 삭제할까요?')) return;
+  const target = trips.find(t => t.id === id);
+  trips = trips.filter(t => t.id !== id);
+  if (target) { let n = 1; trips.filter(t => t.date === target.date).forEach(t => { t.turn = n++; }); }
+  localStorage.setItem(LS_TRIPS, JSON.stringify(trips));
+  showToast('운행 기록이 삭제되었습니다.');
+  renderDaily();
+}
+
+function selectExpenseCat(cat) {
+  selectedExpenseCat = cat;
+  document.querySelectorAll('#expenseCatChips .chip').forEach(c => c.classList.toggle('active', c.textContent === cat));
+}
+
+async function handlePendingPhotos(inputEl) {
+  const files = Array.from(inputEl.files || []);
+  if (!files.length) return;
+  showToast('영수증 사진 최적화 중...');
+  for (const f of files) {
+    try {
+      const dataUrl = await compressImageFile(f, 1080, 0.75);
+      pendingPhotos.push({ dataUrl, fileName: f.name || `receipt_${Date.now()}.jpg` });
+    } catch { showToast('이미지 처리 중 오류가 발생했습니다.'); }
+  }
+  inputEl.value = '';
+  renderPendingPhotoThumbs();
+  showToast(`사진 ${files.length}장 준비 완료`);
+}
+
+function renderPendingPhotoThumbs() {
+  document.getElementById('pendingPhotoThumbs').innerHTML = pendingPhotos.map((p, i) => `
+    <div class="thumb-wrap">
+      <img src="${p.dataUrl}" onclick="openPendingPhotoModal(${i})" />
+      <button type="button" class="thumb-del" onclick="removePendingPhoto(${i})">×</button>
+    </div>
+  `).join('');
+}
+function removePendingPhoto(idx) { pendingPhotos.splice(idx, 1); renderPendingPhotoThumbs(); }
+
+async function saveExpense() {
+  const date = document.getElementById('dailyDate').value || todayStr();
+  const amount = Number(document.getElementById('expAmount').value) || 0;
+  const memo = document.getElementById('expMemo').value.trim();
+  if (amount <= 0 && pendingPhotos.length === 0) { showToast('금액을 입력하거나 영수증 사진을 첨부하세요.'); return; }
+
+  const expId = uid();
+  const photoIds = [];
+  for (let i = 0; i < pendingPhotos.length; i++) {
+    const pid = `${expId}_p${i}`;
+    await dbPutPhoto({
+      id: pid, expenseId: expId, date, category: selectedExpenseCat,
+      memo, amount, dataUrl: pendingPhotos[i].dataUrl,
+      fileName: `${date}_${selectedExpenseCat}_${i+1}.jpg`, createdAt: Date.now()
+    });
+    photoIds.push(pid);
+  }
+  expenses.push({ id: expId, date, category: selectedExpenseCat, amount, memo, photoIds, createdAt: Date.now() });
+  localStorage.setItem(LS_EXPENSES, JSON.stringify(expenses));
+  document.getElementById('expAmount').value = '';
+  document.getElementById('expMemo').value = '';
+  pendingPhotos = [];
+  renderPendingPhotoThumbs();
+  showToast(`${selectedExpenseCat} ${fmtNum(amount)}원이 저장되었습니다.`);
+  renderDaily();
+}
+
+async function deleteExpense(id) {
+  if (!confirm('이 지출 내역과 첨부 영수증을 삭제할까요?')) return;
+  const target = expenses.find(e => e.id === id);
+  if (target && target.photoIds) for (const pid of target.photoIds) await dbDeletePhoto(pid);
+  expenses = expenses.filter(e => e.id !== id);
+  localStorage.setItem(LS_EXPENSES, JSON.stringify(expenses));
+  showToast('지출 내역이 삭제되었습니다.');
+  renderDaily();
+}
+
+async function renderDaily() {
+  const date = document.getElementById('dailyDate').value || todayStr();
+  document.getElementById('dailyListDateLabel').textContent = date;
+  const dayTrips = trips.filter(t => t.date === date);
+  const dayExps = expenses.filter(e => e.date === date);
+
+  const totalSupply = dayTrips.reduce((s, t) => s + (t.supply || 0), 0);
+  const totalVat = dayTrips.reduce((s, t) => s + (t.vat || 0), 0);
+  const totalTons = dayTrips.reduce((s, t) => s + (Number(t.loadedTon) || 0), 0);
+  const totalExp = dayExps.reduce((s, e) => s + (e.amount || 0), 0);
+
+  document.getElementById('dailyKpiCount').textContent = `${dayTrips.length}회전`;
+  document.getElementById('dailyKpiTon').textContent = totalTons > 0 ? `상차 ${totalTons.toFixed(1)}톤` : '상차톤수 미입력';
+  document.getElementById('dailyKpiSales').textContent = `${fmtNum(totalSupply)}원`;
+  document.getElementById('dailyKpiSalesVat').textContent = `VAT포함 ${fmtNum(totalSupply + totalVat)}원`;
+  document.getElementById('dailyKpiExp').textContent = `${fmtNum(totalExp)}원`;
+  document.getElementById('dailyKpiExpCnt').textContent = `${dayExps.length}건`;
+
+  const tripWrap = document.getElementById('dailyTripList');
+  tripWrap.innerHTML = !dayTrips.length
+    ? `<div class="empty-state">등록된 운행 내역이 없습니다.</div>`
+    : dayTrips.map((t, idx) => `
+      <div class="record-item">
+        <div class="record-top">
+          <div>
+            <span class="badge badge-blue">${idx + 1}회전</span>
+            <span class="badge badge-teal">${escapeHtml(t.tonClass)}</span>
+            <span class="record-route" style="margin-left:4px;">${escapeHtml(t.origin)} → ${escapeHtml(t.dest)}</span>
+          </div>
+          <div class="record-amount">${fmtNum(t.supply)}원</div>
+        </div>
+        <div class="record-meta">
+          <span>기본 ${fmtNum(t.baseFare)}원</span>
+          ${t.extraFare ? `<span>추가 +${fmtNum(t.extraFare)}원</span>` : ''}
+          ${t.loadedTon ? `<span>상차 ${t.loadedTon}톤</span>` : ''}
+          ${t.vat ? `<span>VAT포함 ${fmtNum(t.total)}원</span>` : ''}
+          ${t.memo ? `<span>📝 ${escapeHtml(t.memo)}</span>` : ''}
+        </div>
+        <div class="record-actions">
+          <button class="btn btn-outline btn-sm" onclick="editTrip('${t.id}')">수정</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteTrip('${t.id}')">삭제</button>
+        </div>
+      </div>`).join('');
+
+  const expWrap = document.getElementById('dailyExpenseList');
+  if (!dayExps.length) {
+    expWrap.innerHTML = `<div class="empty-state" style="padding:12px;">등록된 주유·톨비·수리비 내역이 없습니다.</div>`;
+  } else {
+    const cards = [];
+    for (const e of dayExps) {
+      let thumbsHtml = '';
+      if (e.photoIds && e.photoIds.length) {
+        const thumbItems = [];
+        for (const pid of e.photoIds) {
+          const p = await dbGetPhoto(pid);
+          if (p) thumbItems.push(`<div class="thumb-wrap" onclick="openPhotoModalById('${pid}')"><img src="${p.dataUrl}" /></div>`);
+        }
+        if (thumbItems.length) thumbsHtml = `<div class="thumb-list">${thumbItems.join('')}</div>`;
+      }
+      cards.push(`
+        <div class="record-item expense-item">
+          <div class="record-top">
+            <div>
+              <span class="badge badge-orange">${escapeHtml(e.category)}</span>
+              ${e.photoIds && e.photoIds.length ? `<span class="badge badge-gray">📷 사진 ${e.photoIds.length}매</span>` : ''}
+            </div>
+            <div class="record-amount exp">-${fmtNum(e.amount)}원</div>
+          </div>
+          ${e.memo ? `<div class="record-meta" style="margin-top:3px;">${escapeHtml(e.memo)}</div>` : ''}
+          ${thumbsHtml}
+          <div class="record-actions">
+            <button class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">삭제</button>
+          </div>
+        </div>`);
+    }
+    expWrap.innerHTML = cards.join('');
+  }
+}
+
+// ==================== TAB 2: SETTLEMENT & EXPORT ====================
+function setSettlePreset(preset, shouldRender = true) {
+  const now = new Date();
+  let s = new Date(now), e = new Date(now);
+  if (preset === 'thisMonth') { s = new Date(now.getFullYear(), now.getMonth(), 1); e = new Date(now.getFullYear(), now.getMonth() + 1, 0); }
+  else if (preset === 'lastMonth') { s = new Date(now.getFullYear(), now.getMonth() - 1, 1); e = new Date(now.getFullYear(), now.getMonth(), 0); }
+  else if (preset === 'thisWeek') { const day = now.getDay(); s.setDate(now.getDate() - (day === 0 ? 6 : day - 1)); }
+  else if (preset === 'last7') { s.setDate(now.getDate() - 6); }
+  const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  document.getElementById('settleStart').value = fmt(s);
+  document.getElementById('settleEnd').value = fmt(e);
+  if (shouldRender) renderSettlement();
+}
+
+function getPeriodData() {
+  const start = document.getElementById('settleStart').value || '2000-01-01';
+  const end = document.getElementById('settleEnd').value || '2099-12-31';
+  const pTrips = trips.filter(t => t.date >= start && t.date <= end).sort((a, b) => a.date.localeCompare(b.date) || (a.turn || 0) - (b.turn || 0));
+  const pExps = expenses.filter(e => e.date >= start && e.date <= end).sort((a, b) => a.date.localeCompare(b.date));
+
+  const totalSupply = pTrips.reduce((s, t) => s + (t.supply || 0), 0);
+  const totalVat = pTrips.reduce((s, t) => s + (t.vat || 0), 0);
+  const totalWithVat = totalSupply + totalVat;
+  const totalTons = pTrips.reduce((s, t) => s + (Number(t.loadedTon) || 0), 0);
+
+  const fuelSum = pExps.filter(e => e.category.includes('주유')).reduce((s, e) => s + e.amount, 0);
+  const tollSum = pExps.filter(e => e.category.includes('톨')).reduce((s, e) => s + e.amount, 0);
+  const repairSum = pExps.filter(e => e.category.includes('수리')).reduce((s, e) => s + e.amount, 0);
+  const otherSum = pExps.filter(e => !e.category.includes('주유') && !e.category.includes('톨') && !e.category.includes('수리')).reduce((s, e) => s + e.amount, 0);
+  const totalExp = pExps.reduce((s, e) => s + e.amount, 0);
+
+  const datesSet = new Set([...pTrips.map(t => t.date), ...pExps.map(e => e.date)]);
+  const dailyRows = Array.from(datesSet).sort().map(d => {
+    const dt = pTrips.filter(t => t.date === d);
+    const de = pExps.filter(e => e.date === d);
+    const fuel = de.filter(e => e.category.includes('주유')).reduce((s, e) => s + e.amount, 0);
+    const toll = de.filter(e => e.category.includes('톨')).reduce((s, e) => s + e.amount, 0);
+    const repair = de.filter(e => e.category.includes('수리')).reduce((s, e) => s + e.amount, 0);
+    const other = de.filter(e => !e.category.includes('주유') && !e.category.includes('톨') && !e.category.includes('수리')).reduce((s, e) => s + e.amount, 0);
+    return { date: d, turns: dt.length, supply: dt.reduce((s, t) => s + (t.supply || 0), 0), vat: dt.reduce((s, t) => s + (t.vat || 0), 0), fuel, toll, repair, other, expTotal: fuel + toll + repair + other };
+  });
+
+  const photoIds = [];
+  pExps.forEach(e => { (e.photoIds || []).forEach(pid => photoIds.push(pid)); });
+
+  return {
+    start, end, pTrips, pExps, dailyRows, photoIds,
+    totalSupply, totalVat, totalWithVat, totalTons,
+    fuelSum, tollSum, repairSum, otherSum, totalExp,
+    netProfit: totalSupply - totalExp, cashBalance: totalWithVat - totalExp
+  };
+}
+
+async function renderSettlement() {
+  const d = getPeriodData();
+  document.getElementById('settleTripCountBadge').textContent = `${d.pTrips.length}회전 · ${d.totalTons.toFixed(1)}톤`;
+  document.getElementById('settleTotalSupply').textContent = `${fmtNum(d.totalSupply)}원`;
+  document.getElementById('settleVatLine').textContent = `부가세(10%) ${fmtNum(d.totalVat)}원 · VAT 포함 ${fmtNum(d.totalWithVat)}원`;
+  document.getElementById('settleTotalExp').textContent = `${fmtNum(d.totalExp)}원`;
+  document.getElementById('settleNetProfit').textContent = `${fmtNum(d.netProfit)}원`;
+  document.getElementById('settleCashBalance').textContent = `${fmtNum(d.cashBalance)}원`;
+  document.getElementById('settleExpBreakdown').textContent = `${fmtNum(d.fuelSum)} / ${fmtNum(d.tollSum)} / ${fmtNum(d.repairSum + d.otherSum)}`;
+  document.getElementById('settlePhotoCountBtn').textContent = d.photoIds.length;
+
+  document.getElementById('settleSubDaily').innerHTML = !d.dailyRows.length
+    ? `<div class="empty-state">선택한 기간에 운행 또는 지출 기록이 없습니다.</div>`
+    : `<div class="table-wrap"><table class="data-table">
+      <thead><tr><th>일자</th><th>회전</th><th class="num">운송료(공급가)</th><th class="num">주유비</th><th class="num">톨비</th><th class="num">수리·기타</th><th class="num">일 지출계</th></tr></thead>
+      <tbody>${d.dailyRows.map(r => `<tr><td>${r.date.slice(5)}</td><td>${r.turns}</td><td class="num">${fmtNum(r.supply)}</td><td class="num">${fmtNum(r.fuel)}</td><td class="num">${fmtNum(r.toll)}</td><td class="num">${fmtNum(r.repair+r.other)}</td><td class="num">${fmtNum(r.expTotal)}</td></tr>`).join('')}
+      <tr class="total-row"><td>합계</td><td>${d.pTrips.length}</td><td class="num">${fmtNum(d.totalSupply)}</td><td class="num">${fmtNum(d.fuelSum)}</td><td class="num">${fmtNum(d.tollSum)}</td><td class="num">${fmtNum(d.repairSum+d.otherSum)}</td><td class="num">${fmtNum(d.totalExp)}</td></tr>
+      </tbody></table></div>`;
+
+  document.getElementById('settleSubTrips').innerHTML = !d.pTrips.length
+    ? `<div class="empty-state">운행 상세 내역이 없습니다.</div>`
+    : `<div class="table-wrap"><table class="data-table">
+      <thead><tr><th>일자</th><th>구간</th><th>톤급</th><th>상차t</th><th class="num">공급가</th><th class="num">VAT포함</th><th class="left">비고</th></tr></thead>
+      <tbody>${d.pTrips.map(t => `<tr><td>${t.date.slice(5)}</td><td>${escapeHtml(t.origin)}→${escapeHtml(t.dest)}</td><td>${escapeHtml(t.tonClass)}</td><td>${t.loadedTon ?? '-'}</td><td class="num">${fmtNum(t.supply)}</td><td class="num">${fmtNum(t.total)}</td><td class="left">${escapeHtml(t.memo || '')}</td></tr>`).join('')}
+      <tr class="total-row"><td colspan="3">합계 (${d.pTrips.length}건)</td><td>${d.totalTons.toFixed(1)}</td><td class="num">${fmtNum(d.totalSupply)}</td><td class="num">${fmtNum(d.totalWithVat)}</td><td></td></tr>
+      </tbody></table></div>`;
+
+  document.getElementById('settleSubExpenses').innerHTML = !d.pExps.length
+    ? `<div class="empty-state">지출·수리 내역이 없습니다.</div>`
+    : `<div class="table-wrap"><table class="data-table">
+      <thead><tr><th>일자</th><th>구분</th><th class="num">금액</th><th class="left">상세내용</th><th>증빙</th></tr></thead>
+      <tbody>${d.pExps.map(e => `<tr><td>${e.date.slice(5)}</td><td>${escapeHtml(e.category)}</td><td class="num">${fmtNum(e.amount)}</td><td class="left">${escapeHtml(e.memo || '-')}</td><td>${(e.photoIds && e.photoIds.length) ? `사진 ${e.photoIds.length}매` : '-'}</td></tr>`).join('')}
+      <tr class="total-row"><td colspan="2">합계 (${d.pExps.length}건)</td><td class="num">${fmtNum(d.totalExp)}</td><td></td><td>${d.photoIds.length}매</td></tr>
+      </tbody></table></div>`;
+
+  const subPhotos = document.getElementById('settleSubPhotos');
+  if (!d.photoIds.length) {
+    subPhotos.innerHTML = `<div class="empty-state">해당 기간에 첨부된 영수증·수리내역서 사진이 없습니다.</div>`;
+  } else {
+    const items = [];
+    for (const pid of d.photoIds) {
+      const p = await dbGetPhoto(pid);
+      if (p) items.push(`<div class="gallery-card" onclick="openPhotoModalById('${pid}')"><img src="${p.dataUrl}" /><div class="gallery-cap"><b>${escapeHtml(p.category)} · ${fmtNum(p.amount)}원</b>${escapeHtml(p.date)}</div></div>`);
+    }
+    subPhotos.innerHTML = `<div class="gallery-grid">${items.join('')}</div>`;
+  }
+}
+
+function switchSettleSubtab(name, btn) {
+  document.querySelectorAll('#tab-settlement .subtab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['Daily', 'Trips', 'Expenses', 'Photos'].forEach(k => document.getElementById('settleSub' + k).classList.toggle('hidden', k.toLowerCase() !== name));
+}
+
+function buildSettlementSheets(d) {
+  const ws1Data = [
+    [`${appConfig.companyName || '내륙운송'} 정산 요약서`],
+    [],
+    ['정산 기간', `${d.start} ~ ${d.end}`, '차주명', driverProfile.name || '-', '차량번호', driverProfile.plate || '-', '작성일', todayStr()],
+    [],
+    ['[1. 매출 · 지출 총괄 합계표]'],
+    ['구분', '항목', '건수 / 물량', '금액 (원)', '비고'],
+    ['운송 매출', '운송료 합계 (공급가액)', `${d.pTrips.length}회전 (${d.totalTons.toFixed(1)}톤)`, d.totalSupply, '단가표 + 추가비 기준'],
+    ['운송 매출', '부가세 (VAT 10%)', '-', d.totalVat, driverProfile.vatEnabled ? '세금계산서 발행용' : '미적용'],
+    ['운송 매출', '총 운송료 (VAT 포함)', `${d.pTrips.length}회전`, { f: 'D7+D8' }, '청구 총액'],
+    ['지출 경비', '주유비', `${d.pExps.filter(e=>e.category.includes('주유')).length}건`, d.fuelSum, ''],
+    ['지출 경비', '톨비 (통행료)', `${d.pExps.filter(e=>e.category.includes('톨')).length}건`, d.tollSum, ''],
+    ['지출 경비', '수리 · 정비비', `${d.pExps.filter(e=>e.category.includes('수리')).length}건`, d.repairSum, ''],
+    ['지출 경비', '기타 경비', `${d.pExps.filter(e=>!e.category.includes('주유')&&!e.category.includes('톨')&&!e.category.includes('수리')).length}건`, d.otherSum, ''],
+    ['지출 경비', '총 지출 합계', `${d.pExps.length}건`, { f: 'SUM(D10:D13)' }, `증빙사진 총 ${d.photoIds.length}매`],
+    ['정산 손익', '예상 순수익 (공급가 - 지출)', '-', { f: 'D7-D14' }, 'VAT 제외 실수익'],
+    ['정산 손익', '실입금 대비 잔액 (VAT포함 - 지출)', '-', { f: 'D9-D14' }, '통장 입금액 기준'],
+    [],
+    ['[2. 일자별 요약]'],
+    ['일자', '운행 회전수', '운송료 (공급가)', '부가세 (10%)', '주유비', '톨비', '수리·기타비', '일 지출 합계']
+  ];
+  const dailyStartRow = ws1Data.length + 1;
+  d.dailyRows.forEach((r, idx) => {
+    const rn = dailyStartRow + idx;
+    ws1Data.push([r.date, r.turns, r.supply, r.vat, r.fuel, r.toll, r.repair + r.other, { f: `SUM(E${rn}:G${rn})` }]);
+  });
+  if (d.dailyRows.length > 0) {
+    const endRow = dailyStartRow + d.dailyRows.length - 1;
+    ws1Data.push([
+      '합계',
+      { f: `SUM(B${dailyStartRow}:B${endRow})` }, { f: `SUM(C${dailyStartRow}:C${endRow})` },
+      { f: `SUM(D${dailyStartRow}:D${endRow})` }, { f: `SUM(E${dailyStartRow}:E${endRow})` },
+      { f: `SUM(F${dailyStartRow}:F${endRow})` }, { f: `SUM(G${dailyStartRow}:G${endRow})` },
+      { f: `SUM(H${dailyStartRow}:H${endRow})` }
+    ]);
+  }
+
+  const ws2Data = [['일자', '회전', '출발지', '하차지(구간)', '상차톤수', '적용톤급', '기본운송료', '추가비용', '공급가액', '부가세(10%)', '합계(VAT포함)', '비고']];
+  d.pTrips.forEach((t, idx) => {
+    const r = idx + 2;
+    ws2Data.push([t.date, t.turn || (idx + 1), t.origin, t.dest, t.loadedTon ?? '', t.tonClass, t.baseFare, t.extraFare || 0, { f: `G${r}+H${r}` }, t.vat, { f: `I${r}+J${r}` }, t.memo || '']);
+  });
+  if (d.pTrips.length > 0) {
+    const last = d.pTrips.length + 1;
+    ws2Data.push(['합계', `${d.pTrips.length}건`, '', '', { f: `SUM(E2:E${last})` }, '', { f: `SUM(G2:G${last})` }, { f: `SUM(H2:H${last})` }, { f: `SUM(I2:I${last})` }, { f: `SUM(J2:J${last})` }, { f: `SUM(K2:K${last})` }, '']);
+  }
+
+  const ws3Data = [['일자', '지출구분', '금액(원)', '상세내용 (주유소·공업사·구간)', '증빙사진 첨부']];
+  d.pExps.forEach(e => ws3Data.push([e.date, e.category, e.amount, e.memo || '', (e.photoIds && e.photoIds.length) ? `첨부됨 (${e.photoIds.length}매)` : '미첨부']));
+  if (d.pExps.length > 0) {
+    const last = d.pExps.length + 1;
+    ws3Data.push(['합계', `${d.pExps.length}건`, { f: `SUM(C2:C${last})` }, '', `총 ${d.photoIds.length}매`]);
+  }
+
+  return [
+    { name: '정산요약', rows: ws1Data, cols: [14, 28, 16, 15, 18, 13, 13, 14] },
+    { name: '운행상세', rows: ws2Data, cols: [12, 6, 9, 15, 9, 9, 12, 11, 12, 11, 13, 22] },
+    { name: '지출_수리상세', rows: ws3Data, cols: [12, 12, 13, 30, 15] }
+  ];
+}
+
+function generateXlsxUint8(sheets) {
+  if (typeof XLSX !== 'undefined') {
+    const wb = XLSX.utils.book_new();
+    sheets.forEach(s => {
+      const ws = XLSX.utils.aoa_to_sheet(s.rows);
+      ws['!cols'] = s.cols.map(wch => ({ wch }));
+      XLSX.utils.book_append_sheet(wb, ws, s.name);
+    });
+    return new Uint8Array(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }));
+  }
+  return buildOfflineXlsxUint8(sheets);
+}
+
+async function exportAndShareExcel() {
+  const d = getPeriodData();
+  if (!d.pTrips.length && !d.pExps.length) { showToast('선택한 기간에 내보낼 운행 또는 지출 내역이 없습니다.'); return; }
+
+  const sheets = buildSettlementSheets(d);
+  const u8 = generateXlsxUint8(sheets);
+  const safeName = (driverProfile.name || '차주').replace(/[\\/:*?"<>|]/g, '');
+  const fileName = `운송정산_${safeName}_${d.start}_${d.end}.xlsx`;
+  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+  if (hasAndroidBridge()) {
+    window.AndroidBridge.shareFileBase64(uint8ToBase64(u8), fileName, mime, `운송 정산서 (${d.start} ~ ${d.end})`, buildSummaryText(d));
+    return;
+  }
+
+  const file = new File([u8], fileName, { type: mime });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ title: `운송 정산서 (${d.start} ~ ${d.end})`, text: buildSummaryText(d), files: [file] });
+      showToast('공유가 완료되었습니다.');
+      return;
+    } catch (err) { if (err.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a'); a.href = url; a.download = fileName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  showToast('엑셀 파일이 저장되었습니다. 카톡에서 파일을 전송하세요!');
+}
+
+function buildSummaryText(d) {
+  return [
+    `[${appConfig.companyName || '내륙운송'} 정산 요약]`,
+    `• 기간: ${d.start} ~ ${d.end}`,
+    `• 차주: ${driverProfile.name || '-'} (${driverProfile.plate || '-'})`,
+    `───────────────`,
+    `🚚 운행: ${d.pTrips.length}회전${d.totalTons > 0 ? ` (${d.totalTons.toFixed(1)}톤)` : ''}`,
+    `💰 운송료(공급가): ${fmtNum(d.totalSupply)}원`,
+    `🧾 부가세(10%): ${fmtNum(d.totalVat)}원`,
+    `✅ 청구총액(VAT포함): ${fmtNum(d.totalWithVat)}원`,
+    `───────────────`,
+    `⛽ 주유비: ${fmtNum(d.fuelSum)}원`,
+    `🛣️ 톨비: ${fmtNum(d.tollSum)}원`,
+    `🔧 수리·기타: ${fmtNum(d.repairSum + d.otherSum)}원`,
+    `📉 총 지출: ${fmtNum(d.totalExp)}원 (영수증 ${d.photoIds.length}매)`,
+    `───────────────`,
+    `📊 예상 순수익(공급가-지출): ${fmtNum(d.netProfit)}원`
+  ].join('\n');
+}
+
+async function shareKakaoSummaryText() {
+  const d = getPeriodData();
+  const txt = buildSummaryText(d);
+  if (hasAndroidBridge()) { window.AndroidBridge.shareText('운송 정산 요약', txt); return; }
+  if (navigator.share) {
+    try { await navigator.share({ title: '운송 정산 요약', text: txt }); return; } catch (err) { if (err.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(txt); showToast('카톡 요약 문구가 복사되었습니다!'); }
+  catch { prompt('아래 내용을 복사해 카카오톡에 붙여넣으세요:', txt); }
+}
+
+async function sharePeriodPhotos() {
+  const d = getPeriodData();
+  if (!d.photoIds.length) { showToast('선택 기간에 첨부된 영수증 사진이 없습니다.'); return; }
+
+  if (hasAndroidBridge()) {
+    const arr = [];
+    for (const pid of d.photoIds) {
+      const p = await dbGetPhoto(pid);
+      if (p && p.dataUrl) arr.push({ fileName: p.fileName || `${pid}.jpg`, mimeType: 'image/jpeg', base64: p.dataUrl });
+    }
+    if (arr.length) {
+      window.AndroidBridge.shareMultipleFilesBase64(JSON.stringify(arr), `영수증 사진 (${d.start} ~ ${d.end})`, `영수증·수리내역서 ${arr.length}매입니다.`);
+      return;
+    }
+  }
+
+  const files = [];
+  for (const pid of d.photoIds) {
+    const p = await dbGetPhoto(pid);
+    if (p && p.dataUrl) files.push(dataUrlToFile(p.dataUrl, p.fileName || `${pid}.jpg`));
+  }
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ title: `영수증·수리내역서 (${d.start} ~ ${d.end})`, text: `영수증 증빙 사진 ${files.length}매입니다.`, files }); return; }
+    catch (err) { if (err.name === 'AbortError') return; }
+  }
+  switchSettleSubtab('photos', document.querySelectorAll('#tab-settlement .subtab')[3]);
+  showToast('아래 영수증 사진을 눌러 개별 저장하세요.');
+}
+
+// ==================== TAB 3: RATE TABLE ====================
+function setRegionFilter(region) {
+  currentRegionFilter = region;
+  document.querySelectorAll('#regionFilterChips .chip').forEach(c => c.classList.toggle('active', c.textContent === region));
+  renderRateTable();
+}
+function matchesRegion(dest, region) {
+  if (region === '전체') return true;
+  if (region === '광역시') return ['서울','부산','대전','인천','광주','울산','대구'].includes(dest);
+  return dest.startsWith(region);
+}
+function renderRateTable() {
+  const q = (document.getElementById('rateSearchInput').value || '').trim();
+  const list = appConfig.routes.filter(r => matchesRegion(r.dest, currentRegionFilter) && matchKorean(r.dest, q));
+  document.getElementById('ratesTotalBadge').textContent = `${list.length} / ${appConfig.routes.length}개 구간`;
+  const container = document.getElementById('rateTableContainer');
+  if (!list.length) { container.innerHTML = `<div class="empty-state">검색 조건에 맞는 구간이 없습니다.</div>`; return; }
+  const tonCols = appConfig.tonCols;
+  container.innerHTML = `<table class="data-table">
+    <thead><tr><th class="left">하차지</th>${tonCols.map(t => `<th class="num" style="${t === driverProfile.defaultTon ? 'background:#DBEAFE;color:#1D4ED8;' : ''}">${escapeHtml(t)}</th>`).join('')}<th>입력</th></tr></thead>
+    <tbody>${list.map(r => `<tr>
+      <td class="left" style="font-weight:700;">${escapeHtml(r.dest)}</td>
+      ${tonCols.map(t => `<td class="num" style="${t === driverProfile.defaultTon ? 'background:#F0F7FF;font-weight:800;color:var(--primary);' : ''}">${fmtNum(r.rates[t] || 0)}</td>`).join('')}
+      <td><button class="btn btn-primary btn-sm" style="height:26px;padding:0 8px;font-size:11px;" onclick="quickAddFromRate('${escapeHtml(r.origin)}','${escapeHtml(r.dest)}')">선택</button></td>
+    </tr>`).join('')}</tbody></table>`;
+}
+function quickAddFromRate(origin, dest) {
+  switchTab('daily');
+  document.getElementById('tripOrigin').value = origin;
+  pickDest(dest);
+  showToast(`${dest} 구간이 선택되었습니다.`);
+}
+
+// ==================== TAB 4: PROFILE & ADMIN ====================
+function loadProfileForm() {
+  document.getElementById('profName').value = driverProfile.name || '';
+  document.getElementById('profPlate').value = driverProfile.plate || '';
+  document.getElementById('profTon').value = driverProfile.defaultTon || appConfig.tonCols[2] || appConfig.tonCols[0];
+  document.getElementById('profOrigin').value = driverProfile.defaultOrigin || getUniqueOrigins()[0];
+  document.getElementById('profVat').checked = driverProfile.vatEnabled !== false;
+}
+function saveDriverProfile() {
+  driverProfile = {
+    name: document.getElementById('profName').value.trim(),
+    plate: document.getElementById('profPlate').value.trim(),
+    defaultTon: document.getElementById('profTon').value,
+    defaultOrigin: document.getElementById('profOrigin').value,
+    vatEnabled: document.getElementById('profVat').checked
+  };
+  localStorage.setItem(LS_PROFILE, JSON.stringify(driverProfile));
+  selectedTon = driverProfile.defaultTon;
+  applyBranding(); populateDynamicControls(); updateRatePreviewFromInputs();
+  showToast('차주 기본 정보가 저장되었습니다.');
+}
+
+function importAdminConfigJson(inputEl) {
+  const file = inputEl.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const cfg = JSON.parse(e.target.result);
+      if (!cfg.routes || !Array.isArray(cfg.routes) || !cfg.tonCols) { showToast('올바른 관리자 설정 파일이 아닙니다.'); return; }
+      appConfig = cfg; appConfig._localAdminEdited = true;
+      localStorage.setItem(LS_CONFIG, JSON.stringify(appConfig));
+      applyBranding(); populateDynamicControls(); renderRateTable();
+      showToast(`최신 단가표(${cfg.routes.length}개 구간)와 설정이 적용되었습니다!`);
+    } catch { showToast('설정 파일을 읽을 수 없습니다.'); }
+    inputEl.value = '';
+  };
+  reader.readAsText(file);
+}
+
+async function backupUserData() {
+  const allPhotos = await dbGetAllPhotos();
+  const jsonStr = JSON.stringify({ type: 'dw_qcells_driver_backup', exportedAt: new Date().toISOString(), driverProfile, trips, expenses, photos: allPhotos });
+  const fileName = `운송일지_내데이터백업_${todayStr()}.json`;
+  if (hasAndroidBridge()) {
+    window.AndroidBridge.saveFileBase64(strToBase64Utf8(jsonStr), fileName, 'application/json');
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([jsonStr], { type: 'application/json' }));
+  a.download = fileName; a.click();
+  showToast(`운행 ${trips.length}건, 지출 ${expenses.length}건, 사진 ${allPhotos.length}매 백업 완료!`);
+}
+
+function restoreUserData(inputEl) {
+  const file = inputEl.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.type !== 'dw_qcells_driver_backup') { showToast('올바른 백업 파일이 아닙니다.'); return; }
+      if (!confirm(`백업 데이터(운행 ${data.trips.length}건, 지출 ${data.expenses.length}건)로 복원할까요?`)) return;
+      trips = data.trips || []; expenses = data.expenses || [];
+      if (data.driverProfile) driverProfile = Object.assign(driverProfile, data.driverProfile);
+      localStorage.setItem(LS_TRIPS, JSON.stringify(trips));
+      localStorage.setItem(LS_EXPENSES, JSON.stringify(expenses));
+      localStorage.setItem(LS_PROFILE, JSON.stringify(driverProfile));
+      if (Array.isArray(data.photos)) for (const p of data.photos) await dbPutPhoto(p);
+      applyBranding(); loadProfileForm(); renderDaily(); renderSettlement();
+      showToast('데이터 복원이 완료되었습니다!');
+    } catch { showToast('백업 파일을 읽는 중 오류가 발생했습니다.'); }
+    inputEl.value = '';
+  };
+  reader.readAsText(file);
+}
+
+async function adminLogin() {
+  const pw = document.getElementById('adminPwInput').value;
+  if (!pw) { showToast('비밀번호를 입력하세요.'); return; }
+  if (await sha256Hex(pw) === appConfig.adminPwHash) {
+    isAdminUnlocked = true;
+    document.getElementById('adminPwInput').value = '';
+    document.getElementById('adminLockedView').classList.add('hidden');
+    document.getElementById('adminUnlockedView').classList.remove('hidden');
+    document.getElementById('btnAdminLogout').classList.remove('hidden');
+    document.getElementById('hdrAdminBadge').classList.add('active');
+    document.getElementById('hdrAdminText').textContent = '🔓 관리자';
+    populateAdminForm();
+    showToast('관리자 모드가 열렸습니다.');
+  } else showToast('비밀번호가 일치하지 않습니다.');
+}
+function adminLogout() {
+  isAdminUnlocked = false;
+  document.getElementById('adminLockedView').classList.remove('hidden');
+  document.getElementById('adminUnlockedView').classList.add('hidden');
+  document.getElementById('btnAdminLogout').classList.add('hidden');
+  document.getElementById('hdrAdminBadge').classList.remove('active');
+  document.getElementById('hdrAdminText').textContent = '일반 모드';
+  showToast('관리자 모드가 잠겼습니다.');
+}
+function populateAdminForm() {
+  document.getElementById('admAppTitle').value = appConfig.appTitle || '';
+  document.getElementById('admCompanyName').value = appConfig.companyName || '';
+  document.getElementById('admNotice').value = appConfig.notice || '';
+  document.getElementById('admExpenseCats').value = (appConfig.expenseCategories || []).join(', ');
+  renderAdminRouteEditorList();
+}
+function persistAdminConfig() {
+  appConfig.configVersion = `${todayStr()}-${Math.floor(Date.now()/1000).toString().slice(-4)}`;
+  appConfig._localAdminEdited = true;
+  localStorage.setItem(LS_CONFIG, JSON.stringify(appConfig));
+  applyBranding(); populateDynamicControls(); renderRateTable();
+}
+
+function adminUploadRateExcel(inputEl) {
+  const file = inputEl.files[0]; if (!file) return;
+  if (typeof XLSX === 'undefined') { showToast('엑셀 읽기 모듈이 필요합니다. 인터넷 연결 후 다시 시도하세요.'); return; }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+      let headerIdx = -1;
+      for (let i = 0; i < Math.min(rows.length, 15); i++) {
+        if (rows[i].map(c => String(c).trim()).some(c => c.includes('하차지') || c.includes('도착지') || c.includes('구간'))) { headerIdx = i; break; }
+      }
+      if (headerIdx === -1) { showToast('엑셀에서 "하차지" 헤더 행을 찾지 못했습니다.'); return; }
+      const headers = rows[headerIdx].map(c => String(c).trim());
+      const originCol = headers.findIndex(h => h.includes('출발'));
+      const destCol = headers.findIndex(h => h.includes('하차') || h.includes('도착') || h.includes('구간'));
+      const typeCol = headers.findIndex(h => h.toLowerCase().includes('type') || h.includes('유형'));
+      const tonIndices = [];
+      headers.forEach((h, idx) => { if (idx !== originCol && idx !== destCol && idx !== typeCol && h && (h.includes('톤') || h.toLowerCase().includes('t'))) tonIndices.push({ idx, label: h }); });
+      if (destCol === -1 || !tonIndices.length) { showToast('톤급 컬럼을 인식할 수 없습니다.'); return; }
+      const newRoutes = [];
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const row = rows[i]; const dest = String(row[destCol] || '').trim();
+        if (!dest) continue;
+        const origin = originCol !== -1 ? (String(row[originCol] || '').trim() || '대소') : '대소';
+        const type = typeCol !== -1 ? (String(row[typeCol] || '').trim() || '편도') : '편도';
+        const rates = {};
+        tonIndices.forEach(tc => { rates[tc.label] = Math.round(Number(String(row[tc.idx] || '0').replace(/[^0-9.-]/g, '')) || 0); });
+        newRoutes.push({ origin, dest, type, rates });
+      }
+      if (!newRoutes.length) { showToast('유효한 단가 행이 없습니다.'); return; }
+      appConfig.tonCols = tonIndices.map(t => t.label);
+      appConfig.routes = newRoutes;
+      persistAdminConfig(); renderAdminRouteEditorList();
+      showToast(`단가표 업로드 완료! 총 ${newRoutes.length}개 구간 반영됨.`);
+    } catch (err) { showToast('엑셀 분석 실패: ' + err.message); }
+    inputEl.value = '';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function adminDownloadCurrentRates() {
+  const headers = ['출발지', '하차지', ...appConfig.tonCols, '운송Type'];
+  const aoa = [['■ 내륙운송 단가 List'], [], headers];
+  appConfig.routes.forEach(r => aoa.push([r.origin, r.dest, ...appConfig.tonCols.map(t => r.rates[t] || 0), r.type || '편도']));
+  const u8 = generateXlsxUint8([{ name: '단가list', rows: aoa, cols: [10, 16, ...appConfig.tonCols.map(() => 12), 10] }]);
+  const fileName = `내륙운송단가_${todayStr()}.xlsx`;
+  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if (hasAndroidBridge()) { window.AndroidBridge.saveFileBase64(uint8ToBase64(u8), fileName, mime); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u8], { type: mime })); a.download = fileName; a.click();
+  showToast('현재 단가표 엑셀을 저장했습니다.');
+}
+
+function renderAdminRouteEditorList() {
+  const q = (document.getElementById('adminRouteSearch').value || '').trim();
+  const wrap = document.getElementById('adminRouteList');
+  const indexed = appConfig.routes.map((r, i) => ({ r, i })).filter(x => matchKorean(x.r.dest, q) || matchKorean(x.r.origin, q)).slice(0, 50);
+  wrap.innerHTML = !indexed.length ? `<div class="empty-state" style="padding:12px;">검색 결과 없음</div>` : indexed.map(({ r, i }) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 8px;border-bottom:1px solid #E2E8F0;font-size:13px;">
+      <div><b>${escapeHtml(r.origin)} → ${escapeHtml(r.dest)}</b> <span style="color:var(--muted);font-size:11.5px;">(5톤 ${fmtNum(r.rates['5톤'] || r.rates[appConfig.tonCols[0]] || 0)}원)</span></div>
+      <button class="btn btn-outline btn-sm" style="height:28px;" onclick="openRouteEditModal(${i})">수정</button>
+    </div>`).join('');
+}
+function openRouteEditModal(idx) {
+  editingRouteIndex = idx;
+  const isNew = idx === -1;
+  document.getElementById('routeEditTitle').textContent = isNew ? '새 운송 구간 추가' : '구간 단가 수정';
+  document.getElementById('btnDeleteRoute').classList.toggle('hidden', isNew);
+  const route = isNew ? { origin: getUniqueOrigins()[0] || '대소', dest: '', rates: {} } : appConfig.routes[idx];
+  document.getElementById('editRouteOrigin').value = route.origin || '대소';
+  document.getElementById('editRouteDest').value = route.dest || '';
+  document.getElementById('editRouteRatesGrid').innerHTML = appConfig.tonCols.map(t => `
+    <div><label class="field-label">${escapeHtml(t)} 단가(원)</label><input type="number" data-ton="${escapeHtml(t)}" value="${route.rates[t] || 0}" /></div>
+  `).join('');
+  document.getElementById('routeEditModal').classList.add('open');
+}
+function closeRouteEditModal() { document.getElementById('routeEditModal').classList.remove('open'); }
+function saveEditingRoute() {
+  const origin = document.getElementById('editRouteOrigin').value.trim() || '대소';
+  const dest = document.getElementById('editRouteDest').value.trim();
+  if (!dest) { showToast('하차지 이름을 입력하세요.'); return; }
+  const rates = {};
+  document.querySelectorAll('#editRouteRatesGrid input[data-ton]').forEach(inp => { rates[inp.dataset.ton] = Math.round(Number(inp.value) || 0); });
+  const obj = { origin, dest, type: '편도', rates };
+  if (editingRouteIndex === -1) appConfig.routes.unshift(obj); else appConfig.routes[editingRouteIndex] = obj;
+  persistAdminConfig(); renderAdminRouteEditorList(); closeRouteEditModal();
+  showToast(`${dest} 단가가 저장되었습니다.`);
+}
+function deleteEditingRoute() {
+  if (editingRouteIndex === -1 || !confirm('이 운송 구간을 삭제할까요?')) return;
+  appConfig.routes.splice(editingRouteIndex, 1);
+  persistAdminConfig(); renderAdminRouteEditorList(); closeRouteEditModal();
+  showToast('구간이 삭제되었습니다.');
+}
+async function adminChangeLogo(side, inputEl) {
+  const f = inputEl.files[0]; if (!f) return;
+  try {
+    const dataUrl = await compressImageFile(f, 360, 0.88);
+    if (side === 'left') appConfig.logoLeft = dataUrl; else appConfig.logoRight = dataUrl;
+    persistAdminConfig(); showToast('로고가 변경되었습니다.');
+  } catch { showToast('로고 이미지 처리 실패'); }
+  inputEl.value = '';
+}
+function adminSaveBranding() {
+  appConfig.appTitle = document.getElementById('admAppTitle').value.trim() || '내륙운송 일지 · 정산';
+  appConfig.companyName = document.getElementById('admCompanyName').value.trim() || '동원로엑스 · Qcells 내륙운송';
+  appConfig.notice = document.getElementById('admNotice').value.trim();
+  const cats = document.getElementById('admExpenseCats').value.split(',').map(s => s.trim()).filter(Boolean);
+  if (cats.length) appConfig.expenseCategories = cats;
+  persistAdminConfig(); showToast('브랜딩 및 공지 설정이 저장되었습니다.');
+}
+async function adminChangePassword() {
+  const p1 = document.getElementById('admNewPw').value;
+  const p2 = document.getElementById('admNewPwConfirm').value;
+  if (!p1 || p1.length < 4) { showToast('비밀번호는 4자리 이상 입력하세요.'); return; }
+  if (p1 !== p2) { showToast('비밀번호 확인이 일치하지 않습니다.'); return; }
+  appConfig.adminPwHash = await sha256Hex(p1);
+  persistAdminConfig();
+  document.getElementById('admNewPw').value = ''; document.getElementById('admNewPwConfirm').value = '';
+  showToast('관리자 비밀번호가 변경되었습니다!');
+}
+
+async function adminExportConfigJson() {
+  const cleanCfg = { ...appConfig }; delete cleanCfg._localAdminEdited;
+  const jsonStr = JSON.stringify(cleanCfg, null, 2);
+  const fileName = `운송앱_관리자설정_${todayStr()}.json`;
+  if (hasAndroidBridge()) {
+    window.AndroidBridge.shareFileBase64(strToBase64Utf8(jsonStr), fileName, 'application/json', '최신 단가표 · 운송앱 설정파일', '앱 [설정·관리] → [관리자 설정파일 불러오기]에서 이 파일을 적용하세요.');
+    return;
+  }
+  const file = new File([jsonStr], fileName, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ title: '최신 단가표 · 운송앱 설정파일', text: '앱 [설정·관리]에서 적용하세요.', files: [file] }); return; }
+    catch (err) { if (err.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = fileName; a.click();
+  showToast('차주 배포용 설정파일(.json)이 저장되었습니다.');
+}
+
+function adminExportUpdatedHtml() {
+  const cleanCfg = { ...appConfig }; delete cleanCfg._localAdminEdited;
+  const cfgJson = JSON.stringify(cleanCfg).replace(/<\/script>/gi, '<\\/script>');
+  const clone = document.documentElement.cloneNode(true);
+  clone.querySelectorAll('link[rel="manifest"]').forEach(el => el.remove());
+  const embeddedEl = clone.querySelector('#embedded-app-config');
+  if (embeddedEl) embeddedEl.textContent = cfgJson;
+  ['adminLockedView'].forEach(id => clone.querySelector('#'+id)?.classList.remove('hidden'));
+  ['adminUnlockedView','btnAdminLogout'].forEach(id => clone.querySelector('#'+id)?.classList.add('hidden'));
+  clone.querySelector('#hdrAdminBadge')?.classList.remove('active');
+  const bt = clone.querySelector('#hdrAdminText'); if (bt) bt.textContent = '일반 모드';
+  ['dailyTripList','dailyExpenseList','settleSubDaily','settleSubTrips','settleSubExpenses','settleSubPhotos','pendingPhotoThumbs'].forEach(id => {
+    const el = clone.querySelector('#' + id); if (el) el.innerHTML = '';
+  });
+  const htmlOut = '<!DOCTYPE html>\n' + clone.outerHTML;
+  const fileName = `동원로엑스_큐셀_운송료일지_${todayStr()}.html`;
+  if (hasAndroidBridge()) { window.AndroidBridge.saveFileBase64(strToBase64Utf8(htmlOut), fileName, 'text/html'); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([htmlOut], { type: 'text/html;charset=utf-8' })); a.download = fileName; a.click();
+  showToast('최신 설정이 반영된 원본 HTML 파일이 저장되었습니다!');
+}
+
+function openPendingPhotoModal(idx) { const p = pendingPhotos[idx]; if (p) openPhotoModal(p.dataUrl, '첨부 예정 영수증 사진'); }
+async function openPhotoModalById(pid) { const p = await dbGetPhoto(pid); if (p) openPhotoModal(p.dataUrl, `${p.date || ''} ${p.category || '영수증'} (${fmtNum(p.amount || 0)}원)`); }
+function openPhotoModal(dataUrl, title) {
+  modalPhotoData = { dataUrl, title };
+  document.getElementById('photoModalTitle').textContent = title || '영수증 사진';
+  document.getElementById('photoModalImg').src = dataUrl;
+  document.getElementById('photoModal').classList.add('open');
+}
+function closePhotoModal() { document.getElementById('photoModal').classList.remove('open'); }
+function downloadModalPhoto() {
+  if (!modalPhotoData) return;
+  const fname = `${(modalPhotoData.title || '영수증').replace(/[\\/:*?"<>|\s]/g, '_')}.jpg`;
+  if (hasAndroidBridge()) { window.AndroidBridge.saveFileBase64(modalPhotoData.dataUrl, fname, 'image/jpeg'); return; }
+  const a = document.createElement('a'); a.href = modalPhotoData.dataUrl; a.download = fname; a.click();
+}
+
+window.addEventListener('DOMContentLoaded', initApp);
+</script>
+</body>
+</html>
