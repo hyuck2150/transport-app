@@ -3,24 +3,18 @@ package com.dongwonqcells.transportlog
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.ClipData
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
-import android.webkit.JavascriptInterface
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.webkit.*
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,6 +22,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONArray
@@ -38,16 +33,14 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
-    private var cameraImageUri: Uri? = null
-    private var pendingChooserParams: WebChromeClient.FileChooserParams? = null
-    private var lastBackPressedMs: Long = 0L
+    private var cameraPhotoUri: Uri? = null
+    private var lastBackPressTime = 0L
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val callback = filePathCallback
+        val callback = filePathCallback ?: return@registerForActivityResult
         filePathCallback = null
-        if (callback == null) return@registerForActivityResult
 
         if (result.resultCode != Activity.RESULT_OK) {
             callback.onReceiveValue(null)
@@ -57,41 +50,66 @@ class MainActivity : AppCompatActivity() {
         val data = result.data
         val uris = mutableListOf<Uri>()
         if (data?.clipData != null) {
-            val clip = data.clipData!!
-            for (i in 0 until clip.itemCount) {
-                clip.getItemAt(i).uri?.let { uris.add(it) }
+            val count = data.clipData!!.itemCount
+            for (i in 0 until count) {
+                uris.add(data.clipData!!.getItemAt(i).uri)
             }
         } else if (data?.data != null) {
             uris.add(data.data!!)
-        } else if (cameraImageUri != null) {
-            uris.add(cameraImageUri!!)
+        } else if (cameraPhotoUri != null) {
+            uris.add(cameraPhotoUri!!)
         }
 
         callback.onReceiveValue(if (uris.isNotEmpty()) uris.toTypedArray() else null)
-        cameraImageUri = null
+        cameraPhotoUri = null
     }
 
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { _ ->
-        val params = pendingChooserParams
-        pendingChooserParams = null
-        launchFileChooser(params)
+    ) { granted ->
+        if (!granted) {
+            Toast.makeText(this, "카메라 권한이 거부되었습니다. 앨범에서 선택할 수 있습니다.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        webView = WebView(this)
-        setContentView(webView)
+        // 상단 상태바·하단 기본키 겹침 방지 및 아이콘 색상 선명화
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.WHITE
+        window.navigationBarColor = Color.WHITE
 
-        // Android 15 (API 35) edge-to-edge safe inset padding
-        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
+        val rootContainer = FrameLayout(this).apply {
+            setBackgroundColor(Color.WHITE)
         }
+        webView = WebView(this)
+        rootContainer.addView(
+            webView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        setContentView(rootContainer)
+
+        WindowCompat.getInsetsController(window, rootContainer).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
+
+        // 기기별 상태바·카메라 홀·하단 기본키·키보드 높이만큼 자동 여백 적용
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, windowInsets ->
+            val bars = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
+            val bottomPadding = if (ime.bottom > bars.bottom) ime.bottom else bars.bottom
+            view.setPadding(bars.left, bars.top, bars.right, bottomPadding)
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.requestApplyInsets(rootContainer)
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -103,12 +121,10 @@ class MainActivity : AppCompatActivity() {
             databaseEnabled = true
             allowFileAccess = true
             allowContentAccess = true
-            loadWithOverviewMode = true
             useWideViewPort = true
-            builtInZoomControls = false
-            displayZoomControls = false
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            loadWithOverviewMode = true
             cacheMode = WebSettings.LOAD_DEFAULT
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         }
 
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
@@ -125,108 +141,141 @@ class MainActivity : AppCompatActivity() {
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView?,
-                callback: ValueCallback<Array<Uri>>?,
-                params: FileChooserParams?
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
             ): Boolean {
-                filePathCallback?.onReceiveValue(null)
-                filePathCallback = callback
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
 
-                val acceptTypes = params?.acceptTypes?.joinToString(",") ?: ""
-                val wantsImage = acceptTypes.contains("image") || params?.isCaptureEnabled == true
-                if (wantsImage && ContextCompat.checkSelfPermission(
-                        this@MainActivity,
-                        Manifest.permission.CAMERA
-                    ) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    pendingChooserParams = params
-                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                val isCapture = fileChooserParams?.isCaptureEnabled == true
+                val acceptTypes = fileChooserParams?.acceptTypes ?: arrayOf("*/*")
+                val isImageOnly = acceptTypes.any { it.contains("image") }
+
+                try {
+                    if (isCapture && isImageOnly) {
+                        if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA)
+                            != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                        val photoFile = createCameraTempFile()
+                        cameraPhotoUri = FileProvider.getUriForFile(
+                            this@MainActivity,
+                            "${applicationContext.packageName}.fileprovider",
+                            photoFile
+                        )
+                        val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                            putExtra(MediaStore.EXTRA_OUTPUT, cameraPhotoUri)
+                            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                        }
+                        fileChooserLauncher.launch(cameraIntent)
+                        return true
+                    }
+
+                    val contentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = if (isImageOnly) "image/*" else "*/*"
+                        if (fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        }
+                    }
+
+                    val chooser = Intent.createChooser(contentIntent, "파일 또는 사진 선택")
+                    fileChooserLauncher.launch(chooser)
                     return true
+                } catch (e: Exception) {
+                    this@MainActivity.filePathCallback = null
+                    Toast.makeText(this@MainActivity, "파일 선택기를 열 수 없습니다.", Toast.LENGTH_SHORT).show()
+                    return false
                 }
-                launchFileChooser(params)
-                return true
             }
         }
+
+        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 webView.evaluateJavascript("window.handleAndroidBack && window.handleAndroidBack()") { result ->
-                    if (result == "true") return@evaluateJavascript
-                    val now = System.currentTimeMillis()
-                    if (now - lastBackPressedMs < 2000L) {
-                        finish()
-                    } else {
-                        lastBackPressedMs = now
-                        Toast.makeText(this@MainActivity, "뒤로가기를 한 번 더 누르면 종료됩니다.", Toast.LENGTH_SHORT).show()
+                    if (result != "true") {
+                        val now = System.currentTimeMillis()
+                        if (now - lastBackPressTime < 2000) {
+                            finish()
+                        } else {
+                            lastBackPressTime = now
+                            Toast.makeText(this@MainActivity, "한 번 더 누르면 앱이 종료됩니다.", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             }
         })
-
-        webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
     }
 
-    private fun launchFileChooser(params: WebChromeClient.FileChooserParams?) {
-        val acceptTypes = params?.acceptTypes?.filter { it.isNotBlank() } ?: emptyList()
-        val isImage = acceptTypes.any { it.startsWith("image") } || params?.isCaptureEnabled == true
-        val allowMultiple = params?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
-
-        val contentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = when {
-                isImage -> "image/*"
-                acceptTypes.any { it.contains("json") } -> "*/*"
-                else -> "*/*"
-            }
-            if (allowMultiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        }
-
-        val intentList = mutableListOf<Intent>()
-        if (isImage) {
-            try {
-                val photoDir = File(cacheDir, "camera").apply { mkdirs() }
-                val photoFile = File(photoDir, "receipt_${System.currentTimeMillis()}.jpg")
-                val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", photoFile)
-                cameraImageUri = uri
-                val camIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
-                    putExtra(MediaStore.EXTRA_OUTPUT, uri)
-                    addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                if (params?.isCaptureEnabled == true) {
-                    fileChooserLauncher.launch(camIntent)
-                    return
-                }
-                intentList.add(camIntent)
-            } catch (_: Exception) {
-                cameraImageUri = null
-            }
-        }
-
-        val chooser = Intent.createChooser(contentIntent, "파일 또는 사진 선택").apply {
-            if (intentList.isNotEmpty()) {
-                putExtra(Intent.EXTRA_INITIAL_INTENTS, intentList.toTypedArray())
-            }
-        }
-        try {
-            fileChooserLauncher.launch(chooser)
-        } catch (_: Exception) {
-            filePathCallback?.onReceiveValue(null)
-            filePathCallback = null
-        }
-    }
-
-    private fun decodeBase64Payload(raw: String): ByteArray {
-        val pure = if (raw.contains(",")) raw.substringAfter(",") else raw
-        return Base64.decode(pure, Base64.DEFAULT)
-    }
-
-    private fun sanitizeFileName(name: String): String {
-        return name.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "export_file" }
+    private fun createCameraTempFile(): File {
+        val dir = File(cacheDir, "camera").apply { if (!exists()) mkdirs() }
+        return File(dir, "receipt_${System.currentTimeMillis()}.jpg")
     }
 
     inner class AndroidBridge {
+        @JavascriptInterface
+        fun shareFile(base64Data: String, fileName: String, mimeType: String, shareText: String) {
+            runOnUiThread {
+                try {
+                    val bytes = Base64.decode(base64Data, Base64.DEFAULT)
+                    val dir = File(cacheDir, "exports").apply { if (!exists()) mkdirs() }
+                    val outFile = File(dir, fileName)
+                    FileOutputStream(outFile).use { it.write(bytes) }
+
+                    val uri = FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "${applicationContext.packageName}.fileprovider",
+                        outFile
+                    )
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = mimeType
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        if (shareText.isNotBlank()) putExtra(Intent.EXTRA_TEXT, shareText)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(intent, "카카오톡 또는 다른 앱으로 공유"))
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "파일 공유 오류: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
 
         @JavascriptInterface
-        fun isNativeApp(): Boolean = true
+        fun shareMultipleImages(jsonArrayStr: String, shareText: String) {
+            runOnUiThread {
+                try {
+                    val arr = JSONArray(jsonArrayStr)
+                    val dir = File(cacheDir, "exports").apply { if (!exists()) mkdirs() }
+                    val uris = ArrayList<Uri>()
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        val name = obj.optString("fileName", "receipt_${i + 1}.jpg")
+                        val bytes = Base64.decode(obj.getString("base64"), Base64.DEFAULT)
+                        val outFile = File(dir, name)
+                        FileOutputStream(outFile).use { it.write(bytes) }
+                        uris.add(
+                            FileProvider.getUriForFile(
+                                this@MainActivity,
+                                "${applicationContext.packageName}.fileprovider",
+                                outFile
+                            )
+                        )
+                    }
+                    val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                        type = "image/jpeg"
+                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                        if (shareText.isNotBlank()) putExtra(Intent.EXTRA_TEXT, shareText)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(intent, "영수증 사진 공유"))
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "사진 공유 오류: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
 
         @JavascriptInterface
         fun shareText(title: String, text: String) {
@@ -236,100 +285,38 @@ class MainActivity : AppCompatActivity() {
                     putExtra(Intent.EXTRA_SUBJECT, title)
                     putExtra(Intent.EXTRA_TEXT, text)
                 }
-                startActivity(Intent.createChooser(intent, title))
+                startActivity(Intent.createChooser(intent, "정산 요약 공유"))
             }
         }
 
         @JavascriptInterface
-        fun shareFileBase64(base64Data: String, fileName: String, mimeType: String, title: String, text: String) {
-            try {
-                val bytes = decodeBase64Payload(base64Data)
-                val sharedDir = File(cacheDir, "shared").apply { mkdirs() }
-                val outFile = File(sharedDir, sanitizeFileName(fileName))
-                FileOutputStream(outFile).use { it.write(bytes) }
-                val uri = FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", outFile)
-
-                runOnUiThread {
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = mimeType.ifBlank { "*/*" }
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        putExtra(Intent.EXTRA_SUBJECT, title)
-                        if (text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, text)
-                        clipData = ClipData.newRawUri(fileName, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        fun saveFileToDownloads(base64Data: String, fileName: String, mimeType: String) {
+            runOnUiThread {
+                try {
+                    val bytes = Base64.decode(base64Data, Base64.DEFAULT)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val cv = ContentValues().apply {
+                            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                            put(MediaStore.Downloads.MIME_TYPE, mimeType)
+                            put(MediaStore.Downloads.IS_PENDING, 1)
+                        }
+                        val resolver = contentResolver
+                        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
+                        if (uri != null) {
+                            resolver.openOutputStream(uri)?.use { it.write(bytes) }
+                            cv.clear()
+                            cv.put(MediaStore.Downloads.IS_PENDING, 0)
+                            resolver.update(uri, cv, null, null)
+                        }
+                    } else {
+                        @Suppress("DEPRECATION")
+                        val dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                        val outFile = File(dlDir, fileName)
+                        FileOutputStream(outFile).use { it.write(bytes) }
                     }
-                    startActivity(Intent.createChooser(intent, title))
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    Toast.makeText(this@MainActivity, "공유 오류: ${e.message}", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun shareMultipleFilesBase64(jsonList: String, title: String, text: String) {
-            try {
-                val arr = JSONArray(jsonList)
-                val sharedDir = File(cacheDir, "shared").apply { mkdirs() }
-                val uris = ArrayList<Uri>()
-                var clip: ClipData? = null
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    val fName = sanitizeFileName(obj.optString("fileName", "receipt_${i + 1}.jpg"))
-                    val b64 = obj.optString("base64", "")
-                    val outFile = File(sharedDir, fName)
-                    FileOutputStream(outFile).use { it.write(decodeBase64Payload(b64)) }
-                    val uri = FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", outFile)
-                    uris.add(uri)
-                    if (clip == null) clip = ClipData.newRawUri(fName, uri)
-                    else clip.addItem(ClipData.Item(uri))
-                }
-                if (uris.isEmpty()) return
-
-                runOnUiThread {
-                    val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-                        type = "image/*"
-                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-                        putExtra(Intent.EXTRA_SUBJECT, title)
-                        if (text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, text)
-                        clipData = clip
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    startActivity(Intent.createChooser(intent, title))
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    Toast.makeText(this@MainActivity, "사진 공유 오류: ${e.message}", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun saveFileBase64(base64Data: String, fileName: String, mimeType: String) {
-            try {
-                val bytes = decodeBase64Payload(base64Data)
-                val safeName = sanitizeFileName(fileName)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val cv = ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, safeName)
-                        put(MediaStore.Downloads.MIME_TYPE, mimeType.ifBlank { "application/octet-stream" })
-                        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                    }
-                    val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
-                    if (uri != null) {
-                        contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                    }
-                } else {
-                    val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
-                    FileOutputStream(File(dir, safeName)).use { it.write(bytes) }
-                }
-                runOnUiThread {
-                    Toast.makeText(this@MainActivity, "다운로드 폴더에 저장됨: $safeName", Toast.LENGTH_LONG).show()
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    Toast.makeText(this@MainActivity, "저장 오류: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "다운로드 폴더에 저장되었습니다: $fileName", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "저장 오류: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
             }
         }
